@@ -55,6 +55,16 @@ const estaBanido = p => [...banidos.values()].some(b => (b.ip && b.ip === p.ip) 
 const estadoAdmin = p => enviar(p, { t: 'estado', invisivel: !!p.invisivel, banidos: [...banidos].map(([id, b]) => ({ id, nome: b.nome })) });
 const avisarAdmins = () => { for (const sala of salas.values()) for (const q of sala.values()) if (q.admin) estadoAdmin(q); };
 
+// tira da sala na hora, avisa o jogador e só então fecha a conexão
+const expulsos = new Map();    // navegador -> quando pode voltar
+const BLOQUEIO = 5 * 60000;
+function tirar(p, motivo) {
+  p.fora = true;
+  enviar(p, { t: 'fora', motivo });
+  for (const sala of salas.values()) if (sala.delete(p.id)) sala.sujo = true;
+  p.ws.close(motivo === 'banido' ? 4002 : 4001, motivo);
+}
+
 // ===== admin: a senha só existe na variável de ambiente ADMIN_PASSWORD =====
 const SENHA = process.env.ADMIN_PASSWORD || '';
 const resumo = t => crypto.createHash('sha256').update(t).digest();
@@ -73,13 +83,16 @@ function admin(sala, p, m) {
   if (!p.admin) return;        // todo comando é conferido aqui
   if (m.t === 'expulsar') {
     const alvo = sala.get(m.id);
-    if (alvo && alvo !== p) alvo.ws.close(4001, 'expulso');
+    if (!alvo || alvo === p) return enviar(p, { t: 'aviso', msg: 'Esse jogador já saiu.' });
+    if (alvo.token && alvo.token !== p.token) expulsos.set(alvo.token, Date.now() + BLOQUEIO);
+    tirar(alvo, 'expulso');
+    enviar(p, { t: 'aviso', msg: (alvo.pres.nm || 'Jogador') + ' foi expulso.' });
   } else if (m.t === 'banir') {
     const alvo = sala.get(m.id);
     if (!alvo || alvo === p || alvo.admin) return;
     // na mesma rede do admin, bane só o navegador, para não travar o próprio admin
     banidos.set(++numBan, { nome: String(alvo.pres.nm || alvo.id).slice(0, 30), ip: alvo.ip === p.ip ? '' : alvo.ip, token: alvo.token });
-    for (const s of salas.values()) for (const q of s.values()) if (!q.admin && estaBanido(q)) q.ws.close(4002, 'banido');
+    for (const s of salas.values()) for (const q of s.values()) if (!q.admin && estaBanido(q)) tirar(q, 'banido');
     avisarAdmins();
   } else if (m.t === 'desbanir') {
     banidos.delete(m.id); avisarAdmins();
@@ -126,12 +139,13 @@ wss.on('connection', (ws, req) => {
   ws.on('error', () => {});
   ws.on('message', raw => {
     if (Date.now() - janela > 1000) { janela = Date.now(); n = 0; }
-    if (++n > 60) return;                                // limite de mensagens por segundo
+    if (p.fora || ++n > 60) return;                                // limite de mensagens por segundo
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'join' && !nome && typeof m.room === 'string' && /^[\w-]{1,40}$/.test(m.room)) {
       p.token = typeof m.token === 'string' ? m.token.slice(0, 40) : '';
-      if (estaBanido(p)) return ws.close(4002, 'banido');
+      if (estaBanido(p)) return tirar(p, 'banido');
+      if (expulsos.get(p.token) > Date.now()) return tirar(p, 'expulso');
       const sala = salas.get(m.room) || new Map();
       if (sala.size >= MAX_SALA) return ws.close();
       nome = m.room; salas.set(nome, sala.set(p.id, p));
