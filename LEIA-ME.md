@@ -1,8 +1,30 @@
-# Protótipo: física no servidor
+# Cambaleio: servidor próprio (etapas 1 e 2)
 
-Separado do jogo que está no ar.
+## Admin
+No Render, abra o serviço > Environment e crie `ADMIN_PASSWORD` (10 ou mais caracteres,
+senha nova). Salve e publique de novo. No jogo, digite `jradm` (ou toque 7 vezes no nome
+da fase) e entre com a senha. Sem a variável, o admin fica desligado.
+No computador: macOS/Linux `ADMIN_PASSWORD=suasenha123 npm start`;
+PowerShell `$env:ADMIN_PASSWORD='suasenha123'; npm start`.
 
-    npm install
-    npm start
+## Testar no computador
+1. Instale o Node.js 18 ou mais novo (nodejs.org).
+2. Abra o terminal nesta pasta e rode `npm install`, depois `npm start`.
+3. Abra http://localhost:3000. Para juntar 5 jogadores, use 5 abas ou outros aparelhos
+   da mesma rede (http://IP-DO-COMPUTADOR:3000), todos na mesma sala.
 
-Abra http://localhost:3000. Compare com a previsão ligada e desligada, e com atraso de 100 e 200 ms.
+## Subir no Render
+1. Crie um repositório no GitHub e envie estes arquivos (sem a pasta node_modules).
+2. No Render: New > Web Service > escolha o repositório.
+3. Build Command: `npm install`  |  Start Command: `npm start`
+
+## Etapa 3, parte 1 (só Jungle Roll)
+O servidor acompanha o avanço enviado pelo navegador e recusa a chegada de quem pulou
+o percurso ou andou rápido demais. A física continua no navegador.
+
+## O que o servidor já controla
+Salas, quem larga, a largada e o tempo de chegada enviado aos outros.
+
+## O que ainda NÃO é protegido
+Posição, vidas, moedas e a detecção da chegada ainda vêm do navegador (etapa 3).
+Quem é expulso pode voltar recarregando a página.
