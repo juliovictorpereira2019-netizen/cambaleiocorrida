@@ -18,6 +18,16 @@ PowerShell `$env:ADMIN_PASSWORD='suasenha123'; npm start`.
 2. No Render: New > Web Service > escolha o repositório.
 3. Build Command: `npm install`  |  Start Command: `npm start`
 
+## Menu admin
+Abas: Jogadores (expulsar, banir, desbanir), Mapas (fechar/abrir portal, largar),
+Avisos e Invisível. O banimento fica na memória do servidor e pode ser contornado
+por quem trocar de navegador e de rede.
+
+## Portais
+No painel admin dá para fechar e abrir os portais da Floresta Amazônica e do Jungle Roll.
+Vale para TODAS as salas, com um aviso que o admin digita (quem entra depois também vê).
+O mapa 2 (Jungle Roll) começa fechado sempre que o servidor liga; abra pelo menu admin.
+
 ## Etapa 3, parte 1 (só Jungle Roll)
 O servidor acompanha o avanço enviado pelo navegador e recusa a chegada de quem pulou
 o percurso ou andou rápido demais. A física continua no navegador.

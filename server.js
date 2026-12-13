@@ -27,16 +27,33 @@ const salas = new Map();       // nome -> Map(id -> jogador)
 let seq = 0, ultimaLargada = 0;
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
 const enviar = (p, msg) => p.ws.readyState === 1 && p.ws.send(JSON.stringify(msg));
-const livres = sala => [...sala.values()].filter(p => p.pres.nm && !p.corrida).sort((a, b) => a.entrou - b.entrou);
+const livres = sala => [...sala.values()].filter(p => p.pres.nm && !p.corrida && !p.invisivel).sort((a, b) => a.entrou - b.entrou);
+
+const PORTAIS = [98, 100];     // Floresta Amazônica e Jungle Roll
+// mapa -> aviso do admin; vale para TODAS as salas.
+// O mapa 2 (Jungle Roll, 100) começa SEMPRE fechado; o admin abre quando quiser.
+const fechados = new Map((process.env.PORTAIS_FECHADOS ?? '100').split(',').map(Number)
+  .filter(n => n === 98 || n === 100)
+  .map(n => [n, '🔒 Portal ' + (n === 98 ? 'Floresta Amazônica' : 'Jungle Roll') + ' fechado.']));
+const estadoPortais = () => ({ t: 'portais', fechados: [...fechados.keys()] });
+const paraTodos = msg => { for (const sala of salas.values()) for (const q of sala.values()) enviar(q, msg); };
 
 function largar(sala, quem, mapa) {
   if (!MAPAS.includes(mapa) || quem.corrida) return;
+  if (fechados.has(mapa)) return enviar(quem, { t: 'aviso', msg: '🔒 Este portal está fechado.' });
   const fila = livres(sala), i = fila.indexOf(quem), ini = Math.floor(i / MIN) * MIN;
   const grupo = i < 0 ? [] : fila.slice(ini, ini + MIN);
   if (grupo.length < MIN) return enviar(quem, { t: 'aviso', msg: 'Ainda não há 5 jogadores livres.' });
   const r = ultimaLargada = Math.max(Date.now(), ultimaLargada + 1);
   for (const p of grupo) { p.corrida = { r, inicio: Date.now() + CONTAGEM, mapa, mov: mov.novo(Date.now()) }; enviar(p, { t: 'start', r, n: mapa }); }
 }
+
+// ===== banimento (memória do servidor; vale para todas as salas) =====
+const banidos = new Map();     // número -> { nome, ip, token }
+let numBan = 0;
+const estaBanido = p => [...banidos.values()].some(b => (b.ip && b.ip === p.ip) || (b.token && b.token === p.token));
+const estadoAdmin = p => enviar(p, { t: 'estado', invisivel: !!p.invisivel, banidos: [...banidos].map(([id, b]) => ({ id, nome: b.nome })) });
+const avisarAdmins = () => { for (const sala of salas.values()) for (const q of sala.values()) if (q.admin) estadoAdmin(q); };
 
 // ===== admin: a senha só existe na variável de ambiente ADMIN_PASSWORD =====
 const SENHA = process.env.ADMIN_PASSWORD || '';
@@ -51,15 +68,33 @@ function admin(sala, p, m) {
     if (typeof m.senha !== 'string' || !crypto.timingSafeEqual(resumo(m.senha), resumo(SENHA))) {
       erros.push(Date.now()); return enviar(p, { t: 'aviso', msg: 'Senha errada.' });
     }
-    p.admin = true; return enviar(p, { t: 'admin' });
+    p.admin = true; enviar(p, { t: 'admin' }); return estadoAdmin(p);
   }
   if (!p.admin) return;        // todo comando é conferido aqui
   if (m.t === 'expulsar') {
     const alvo = sala.get(m.id);
     if (alvo && alvo !== p) alvo.ws.close(4001, 'expulso');
+  } else if (m.t === 'banir') {
+    const alvo = sala.get(m.id);
+    if (!alvo || alvo === p || alvo.admin) return;
+    // na mesma rede do admin, bane só o navegador, para não travar o próprio admin
+    banidos.set(++numBan, { nome: String(alvo.pres.nm || alvo.id).slice(0, 30), ip: alvo.ip === p.ip ? '' : alvo.ip, token: alvo.token });
+    for (const s of salas.values()) for (const q of s.values()) if (!q.admin && estaBanido(q)) q.ws.close(4002, 'banido');
+    avisarAdmins();
+  } else if (m.t === 'desbanir') {
+    banidos.delete(m.id); avisarAdmins();
+  } else if (m.t === 'invisivel') {
+    p.invisivel = !!m.on; estadoAdmin(p);
   } else if (m.t === 'anunciar' && typeof m.msg === 'string') {
     for (const q of sala.values()) enviar(q, { t: 'aviso', msg: '📢 ' + m.msg.slice(0, 100) });
-  } else if (m.t === 'forcar' && MAPAS.includes(m.n)) {   // larga com quem estiver livre
+  } else if (m.t === 'portal' && PORTAIS.includes(m.n)) {
+    const nomePortal = m.n === 98 ? 'Floresta Amazônica' : 'Jungle Roll';
+    const texto = typeof m.msg === 'string' ? m.msg.trim().slice(0, 100) : '';
+    const aviso = (m.fechar ? '🔒 ' : '🔓 ') + (texto || 'Portal ' + nomePortal + (m.fechar ? ' fechado.' : ' aberto.'));
+    if (m.fechar) fechados.set(m.n, aviso); else fechados.delete(m.n);
+    paraTodos(estadoPortais());
+    paraTodos({ t: 'aviso', msg: aviso });
+  } else if (m.t === 'forcar' && MAPAS.includes(m.n) && !fechados.has(m.n)) {   // larga com quem estiver livre
     const r = ultimaLargada = Math.max(Date.now(), ultimaLargada + 1);
     for (const q of livres(sala)) { q.corrida = { r, inicio: Date.now() + CONTAGEM, mapa: m.n, mov: mov.novo(Date.now()) }; enviar(q, { t: 'start', r, n: m.n }); }
   }
@@ -84,8 +119,9 @@ function presenca(p, dados) {
   }
 }
 
-wss.on('connection', ws => {
-  const p = { id: 'p' + (++seq), ws, pres: {}, entrou: Date.now(), corrida: null };
+wss.on('connection', (ws, req) => {
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const p = { id: 'p' + (++seq), ws, ip, token: '', pres: {}, entrou: Date.now(), corrida: null };
   let nome = null, janela = Date.now(), n = 0;
   ws.on('error', () => {});
   ws.on('message', raw => {
@@ -94,13 +130,17 @@ wss.on('connection', ws => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
     if (m.t === 'join' && !nome && typeof m.room === 'string' && /^[\w-]{1,40}$/.test(m.room)) {
+      p.token = typeof m.token === 'string' ? m.token.slice(0, 40) : '';
+      if (estaBanido(p)) return ws.close(4002, 'banido');
       const sala = salas.get(m.room) || new Map();
       if (sala.size >= MAX_SALA) return ws.close();
       nome = m.room; salas.set(nome, sala.set(p.id, p));
       enviar(p, { t: 'oi', id: p.id });
+      enviar(p, estadoPortais());
+      for (const msg of fechados.values()) enviar(p, { t: 'aviso', msg }); // quem entra depois também vê
     } else if (nome && m.t === 'pres' && m.data && typeof m.data === 'object') presenca(p, m.data);
     else if (nome && m.t === 'start') largar(salas.get(nome), p, m.n);
-    else if (nome && ['login', 'expulsar', 'anunciar', 'forcar'].includes(m.t)) admin(salas.get(nome), p, m);
+    else if (nome && ['login', 'expulsar', 'anunciar', 'forcar', 'portal', 'banir', 'desbanir', 'invisivel'].includes(m.t)) admin(salas.get(nome), p, m);
     else return;
     if (!salas.has(nome)) return;
     salas.get(nome).sujo = true;
@@ -117,8 +157,9 @@ setInterval(() => {            // 15 atualizações por segundo, só quando algo
   for (const sala of salas.values()) {
     if (!sala.sujo) continue;
     sala.sujo = false;
-    const lista = [...sala.values()].map(p => [p.id, p.pres]);
-    for (const p of sala.values()) enviar(p, { t: 'peers', lista });
+    // admin invisível só aparece na lista dele mesmo
+    for (const p of sala.values())
+      enviar(p, { t: 'peers', lista: [...sala.values()].filter(q => !q.invisivel || q === p).map(q => [q.id, q.pres]) });
   }
 }, 66);
 
