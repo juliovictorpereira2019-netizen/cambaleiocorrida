@@ -136,6 +136,7 @@ wss.on('connection', (ws, req) => {
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   const p = { id: 'p' + (++seq), ws, ip, token: '', pres: {}, entrou: Date.now(), corrida: null };
   let nome = null, janela = Date.now(), n = 0;
+  ws.vivo = true; ws.on('pong', () => { ws.vivo = true; });
   ws.on('error', () => {});
   ws.on('message', raw => {
     if (Date.now() - janela > 1000) { janela = Date.now(); n = 0; }
@@ -146,6 +147,10 @@ wss.on('connection', (ws, req) => {
       p.token = typeof m.token === 'string' ? m.token.slice(0, 40) : '';
       if (estaBanido(p)) return tirar(p, 'banido');
       if (expulsos.get(p.token) > Date.now()) return tirar(p, 'expulso');
+      // a mesma página reconectando: apaga a conexão velha para não virar um "clone"
+      p.pagina = typeof m.pagina === 'string' ? m.pagina.slice(0, 40) : '';
+      if (p.pagina) for (const s of salas.values()) for (const q of s.values())
+        if (q.pagina === p.pagina) { s.delete(q.id); s.sujo = true; q.fora = true; q.ws.terminate(); }
       const sala = salas.get(m.room) || new Map();
       if (sala.size >= MAX_SALA) return ws.close();
       nome = m.room; salas.set(nome, sala.set(p.id, p));
@@ -166,6 +171,11 @@ wss.on('connection', (ws, req) => {
     if (!sala.size) salas.delete(nome);
   });
 });
+
+// derruba conexões mortas (celular que perdeu a rede, aba travada)
+setInterval(() => {
+  for (const ws of wss.clients) { if (!ws.vivo) { ws.terminate(); continue; } ws.vivo = false; ws.ping(); }
+}, +process.env.PING_MS || 15000);
 
 setInterval(() => {            // 15 atualizações por segundo, só quando algo muda
   for (const sala of salas.values()) {
