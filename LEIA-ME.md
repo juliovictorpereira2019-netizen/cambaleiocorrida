@@ -24,11 +24,11 @@ Avisos e Invisível. O banimento fica na memória do servidor e pode ser contorn
 por quem trocar de navegador e de rede.
 
 ## Portais
-No painel admin dá para fechar e abrir os portais da Floresta Amazônica e do Jungle Roll.
+No painel admin dá para fechar e abrir os portais da Floresta Amazônica e do Pântano do Jacaré.
 Vale para TODAS as salas, com um aviso que o admin digita (quem entra depois também vê).
-O mapa 2 (Jungle Roll) começa fechado sempre que o servidor liga; abra pelo menu admin.
+O mapa 2 (Pântano do Jacaré) começa fechado sempre que o servidor liga; abra pelo menu admin.
 
-## Etapa 3, parte 1 (só Jungle Roll)
+## Etapa 3, parte 1 (só Pântano do Jacaré)
 O servidor acompanha o avanço enviado pelo navegador e recusa a chegada de quem pulou
 o percurso ou andou rápido demais. A física continua no navegador.
 

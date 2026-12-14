@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
 const mov = require('./movimento.js');
-const CHEGADA_JUNGLE = 11140;       // x da chegada do Jungle Roll
+const CHEGADA_JUNGLE = 11140;       // x da chegada do Pântano do Jacaré
 
 const PORT = process.env.PORT || 3000;
 const MIN = 5;                 // jogadores para largar (igual ao jogo)
@@ -29,12 +29,12 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
 const enviar = (p, msg) => p.ws.readyState === 1 && p.ws.send(JSON.stringify(msg));
 const livres = sala => [...sala.values()].filter(p => p.pres.nm && !p.corrida && !p.invisivel).sort((a, b) => a.entrou - b.entrou);
 
-const PORTAIS = [98, 100];     // Floresta Amazônica e Jungle Roll
+const PORTAIS = [98, 100];     // Floresta Amazônica e Pântano do Jacaré
 // mapa -> aviso do admin; vale para TODAS as salas.
-// O mapa 2 (Jungle Roll, 100) começa SEMPRE fechado; o admin abre quando quiser.
+// O mapa 2 (Pântano do Jacaré, 100) começa SEMPRE fechado; o admin abre quando quiser.
 const fechados = new Map((process.env.PORTAIS_FECHADOS ?? '100').split(',').map(Number)
   .filter(n => n === 98 || n === 100)
-  .map(n => [n, '🔒 Portal ' + (n === 98 ? 'Floresta Amazônica' : 'Jungle Roll') + ' fechado.']));
+  .map(n => [n, '🔒 Portal ' + (n === 98 ? 'Floresta Amazônica' : 'Pântano do Jacaré') + ' fechado.']));
 const estadoPortais = () => ({ t: 'portais', fechados: [...fechados.keys()] });
 const paraTodos = msg => { for (const sala of salas.values()) for (const q of sala.values()) enviar(q, msg); };
 
@@ -101,7 +101,7 @@ function admin(sala, p, m) {
   } else if (m.t === 'anunciar' && typeof m.msg === 'string') {
     for (const q of sala.values()) enviar(q, { t: 'aviso', msg: '📢 ' + m.msg.slice(0, 100) });
   } else if (m.t === 'portal' && PORTAIS.includes(m.n)) {
-    const nomePortal = m.n === 98 ? 'Floresta Amazônica' : 'Jungle Roll';
+    const nomePortal = m.n === 98 ? 'Floresta Amazônica' : 'Pântano do Jacaré';
     const texto = typeof m.msg === 'string' ? m.msg.trim().slice(0, 100) : '';
     const aviso = (m.fechar ? '🔒 ' : '🔓 ') + (texto || 'Portal ' + nomePortal + (m.fechar ? ' fechado.' : ' aberto.'));
     if (m.fechar) fechados.set(m.n, aviso); else fechados.delete(m.n);
