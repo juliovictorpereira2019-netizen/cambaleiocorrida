@@ -113,9 +113,18 @@ function admin(sala, p, m) {
   }
 }
 
+// chat: repassa na hora só para quem está no mesmo lugar (lobby ou a mesma corrida); nada é guardado
+function chat(sala, p, x) {
+  const txt = typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120) : '';
+  if (!txt || p.invisivel || Date.now() - (p.falou || 0) < 500) return;
+  p.falou = Date.now();
+  const onde = q => q.pres.onde || 'lobby';
+  for (const q of sala.values()) if (q !== p && onde(q) === onde(p)) enviar(q, { t: 'chat', id: p.id, x: txt });
+}
+
 function presenca(p, dados) {
   for (const [k, v] of Object.entries(dados)) {
-    if (k === 'go' || k === '__proto__') continue;      // só o servidor dá largada
+    if (k === 'go' || k === 'ch' || k === '__proto__') continue; // só o servidor dá largada; chat não fica guardado
     if (k === 'r' && !v) p.corrida = null;
     if (k === 'r' && v && (!p.corrida || v !== p.corrida.r)) continue;
     if (k === 'p' && v && p.corrida && Date.now() >= p.corrida.inicio) mov.avancar(p.corrida.mov, v, Date.now());
@@ -158,6 +167,7 @@ wss.on('connection', (ws, req) => {
       enviar(p, estadoPortais());
       for (const msg of fechados.values()) enviar(p, { t: 'aviso', msg }); // quem entra depois também vê
     } else if (nome && m.t === 'pres' && m.data && typeof m.data === 'object') presenca(p, m.data);
+    else if (nome && m.t === 'chat') return chat(salas.get(nome), p, m.x);
     else if (nome && m.t === 'start') largar(salas.get(nome), p, m.n);
     else if (nome && ['login', 'expulsar', 'anunciar', 'forcar', 'portal', 'banir', 'desbanir', 'invisivel'].includes(m.t)) admin(salas.get(nome), p, m);
     else return;
