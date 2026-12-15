@@ -6,7 +6,18 @@ const mov = require('./movimento.js');
 const CHEGADA_JUNGLE = 11140;       // x da chegada do Pântano do Jacaré
 
 const PORT = process.env.PORT || 3000;
-const MIN = 5;                 // jogadores para largar (igual ao jogo)
+const GRUPO = 5;               // tamanho de cada corrida
+// ===== configuração global (vale para todas as salas; salva em config.json) =====
+const IDS_LOOKS = ['aventureiro', 'guerreiro', 'cavaleiro', 'moletom', 'ruinas', 'arqueiro', 'monstros', 'noturno'].flatMap(n => [n, n + '-f']);
+const ARQ = path.join(__dirname, 'config.json');
+const config = { minimo: 5, recurso: { 98: 'normal', 100: 'normal' }, looks: Object.fromEntries(IDS_LOOKS.map(id => [id, { on: true, tipo: 'lendaria', preco: 100 }])) };
+try { const c = JSON.parse(fs.readFileSync(ARQ, 'utf8'));
+  if (c.minimo >= 1 && c.minimo <= 5) config.minimo = c.minimo;
+  Object.assign(config.recurso, c.recurso || {});
+  for (const id of IDS_LOOKS) if (c.looks && c.looks[id]) Object.assign(config.looks[id], c.looks[id]);
+} catch (e) {}
+const salvarConfig = () => { try { fs.writeFileSync(ARQ, JSON.stringify(config)); } catch (e) {} };
+const MIN = () => config.minimo;
 const MAX_SALA = 30;
 const CONTAGEM = 3600;         // ms de contagem regressiva do jogo
 const TEMPO_MINIMO = 8000;     // chegada mais rápida que isso é recusada
@@ -35,15 +46,16 @@ const PORTAIS = [98, 100];     // Floresta Amazônica e Pântano do Jacaré
 const fechados = new Map((process.env.PORTAIS_FECHADOS ?? '100').split(',').map(Number)
   .filter(n => n === 98 || n === 100)
   .map(n => [n, '🔒 Portal ' + (n === 98 ? 'Floresta Amazônica' : 'Pântano do Jacaré') + ' fechado.']));
+const estadoConfig = () => ({ t: 'config', ...config });
 const estadoPortais = () => ({ t: 'portais', fechados: [...fechados.keys()] });
 const paraTodos = msg => { for (const sala of salas.values()) for (const q of sala.values()) enviar(q, msg); };
 
 function largar(sala, quem, mapa) {
   if (!MAPAS.includes(mapa) || quem.corrida) return;
   if (fechados.has(mapa)) return enviar(quem, { t: 'aviso', msg: '🔒 Este portal está fechado.' });
-  const fila = livres(sala), i = fila.indexOf(quem), ini = Math.floor(i / MIN) * MIN;
-  const grupo = i < 0 ? [] : fila.slice(ini, ini + MIN);
-  if (grupo.length < MIN) return enviar(quem, { t: 'aviso', msg: 'Ainda não há 5 jogadores livres.' });
+  const fila = livres(sala), i = fila.indexOf(quem), ini = Math.floor(i / GRUPO) * GRUPO;
+  const grupo = i < 0 ? [] : fila.slice(ini, ini + GRUPO);
+  if (grupo.length < MIN()) return enviar(quem, { t: 'aviso', msg: 'Ainda não há ' + MIN() + ' jogador(es) livres.' });
   const r = ultimaLargada = Math.max(Date.now(), ultimaLargada + 1);
   for (const p of grupo) { p.corrida = { r, inicio: Date.now() + CONTAGEM, mapa, mov: mov.novo(Date.now()) }; enviar(p, { t: 'start', r, n: mapa }); }
 }
@@ -100,6 +112,17 @@ function admin(sala, p, m) {
     p.invisivel = !!m.on; estadoAdmin(p);
   } else if (m.t === 'anunciar' && typeof m.msg === 'string') {
     for (const q of sala.values()) enviar(q, { t: 'aviso', msg: '📢 ' + m.msg.slice(0, 100) });
+  } else if (m.t === 'cfg' && m.c && typeof m.c === 'object') {      // ajustes gerais (todas as salas)
+    const c = m.c;
+    if (Number.isInteger(c.minimo) && c.minimo >= 1 && c.minimo <= 5) config.minimo = c.minimo;
+    if (PORTAIS.includes(c.portal) && ['normal', 'evento'].includes(c.recurso)) config.recurso[c.portal] = c.recurso;
+    if (IDS_LOOKS.includes(c.look) && c.dados) {
+      const d = config.looks[c.look];
+      if (typeof c.dados.on === 'boolean') d.on = c.dados.on;
+      if (['normal', 'lendaria'].includes(c.dados.tipo)) d.tipo = c.dados.tipo;
+      if (Number.isInteger(c.dados.preco) && c.dados.preco >= 0 && c.dados.preco <= 99999) d.preco = c.dados.preco;
+    }
+    salvarConfig(); paraTodos(estadoConfig());
   } else if (m.t === 'portal' && PORTAIS.includes(m.n)) {
     const nomePortal = m.n === 98 ? 'Floresta Amazônica' : 'Pântano do Jacaré';
     const texto = typeof m.msg === 'string' ? m.msg.trim().slice(0, 100) : '';
@@ -107,24 +130,17 @@ function admin(sala, p, m) {
     if (m.fechar) fechados.set(m.n, aviso); else fechados.delete(m.n);
     paraTodos(estadoPortais());
     paraTodos({ t: 'aviso', msg: aviso });
-  } else if (m.t === 'forcar' && MAPAS.includes(m.n) && !fechados.has(m.n)) {   // larga com quem estiver livre
+  } else if (m.t === 'forcar' && MAPAS.includes(m.n)) {   // larga com quem estiver livre, mesmo com o portal fechado
     const r = ultimaLargada = Math.max(Date.now(), ultimaLargada + 1);
-    for (const q of livres(sala)) { q.corrida = { r, inicio: Date.now() + CONTAGEM, mapa: m.n, mov: mov.novo(Date.now()) }; enviar(q, { t: 'start', r, n: m.n }); }
+    const grupo = livres(sala); if (!grupo.includes(p) && !p.corrida) grupo.push(p);   // o admin sempre entra, até invisível
+    if (!grupo.length) return enviar(p, { t: 'aviso', msg: 'Ninguém livre na sala para largar.' });
+    for (const q of grupo) { q.corrida = { r, inicio: Date.now() + CONTAGEM, mapa: m.n, mov: mov.novo(Date.now()) }; enviar(q, { t: 'start', r, n: m.n }); }
   }
-}
-
-// chat: repassa na hora só para quem está no mesmo lugar (lobby ou a mesma corrida); nada é guardado
-function chat(sala, p, x) {
-  const txt = typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120) : '';
-  if (!txt || p.invisivel || Date.now() - (p.falou || 0) < 500) return;
-  p.falou = Date.now();
-  const onde = q => q.pres.onde || 'lobby';
-  for (const q of sala.values()) if (q !== p && onde(q) === onde(p)) enviar(q, { t: 'chat', id: p.id, x: txt });
 }
 
 function presenca(p, dados) {
   for (const [k, v] of Object.entries(dados)) {
-    if (k === 'go' || k === 'ch' || k === '__proto__') continue; // só o servidor dá largada; chat não fica guardado
+    if (k === 'go' || k === '__proto__') continue;      // só o servidor dá largada
     if (k === 'r' && !v) p.corrida = null;
     if (k === 'r' && v && (!p.corrida || v !== p.corrida.r)) continue;
     if (k === 'p' && v && p.corrida && Date.now() >= p.corrida.inicio) mov.avancar(p.corrida.mov, v, Date.now());
@@ -165,11 +181,11 @@ wss.on('connection', (ws, req) => {
       nome = m.room; salas.set(nome, sala.set(p.id, p));
       enviar(p, { t: 'oi', id: p.id });
       enviar(p, estadoPortais());
+      enviar(p, estadoConfig());
       for (const msg of fechados.values()) enviar(p, { t: 'aviso', msg }); // quem entra depois também vê
     } else if (nome && m.t === 'pres' && m.data && typeof m.data === 'object') presenca(p, m.data);
-    else if (nome && m.t === 'chat') return chat(salas.get(nome), p, m.x);
     else if (nome && m.t === 'start') largar(salas.get(nome), p, m.n);
-    else if (nome && ['login', 'expulsar', 'anunciar', 'forcar', 'portal', 'banir', 'desbanir', 'invisivel'].includes(m.t)) admin(salas.get(nome), p, m);
+    else if (nome && ['login', 'expulsar', 'anunciar', 'forcar', 'portal', 'banir', 'desbanir', 'invisivel', 'cfg'].includes(m.t)) admin(salas.get(nome), p, m);
     else return;
     if (!salas.has(nome)) return;
     salas.get(nome).sujo = true;
