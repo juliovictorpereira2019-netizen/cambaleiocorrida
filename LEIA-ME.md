@@ -26,7 +26,7 @@ por quem trocar de navegador e de rede.
 ## Portais
 No painel admin dá para fechar e abrir os portais da Floresta Amazônica e do Pântano do Jacaré.
 Vale para TODAS as salas, com um aviso que o admin digita (quem entra depois também vê).
-O mapa 2 (Pântano do Jacaré) começa fechado sempre que o servidor liga; abra pelo menu admin.
+O Pântano do Jacaré é o mapa 1 e a Floresta Amazônica o mapa 2; os dois começam abertos.
 
 ## Etapa 3, parte 1 (só Pântano do Jacaré)
 O servidor acompanha o avanço enviado pelo navegador e recusa a chegada de quem pulou

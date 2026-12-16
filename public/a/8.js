@@ -1,4 +1,16 @@
-(()=>{let p=null,v=!1,f=null,C=[];const V=()=>{typeof PORTALS<"u"&&PORTALS.forEach(e=>{e.k&&(e.on=C.includes(e.k)?0:1)})},j={"📢":["ANÚNCIO","#ff9a1f"],"🔒":["PORTAL FECHADO","#e0334c"],"🔓":["PORTAL ABERTO","#2fbf6a"],"🚪":["VOCÊ SAIU DA SALA","#e0334c"],"⛔":["BANIDO","#e0334c"]},y=e=>{const o=Object.keys(j).find(u=>String(e).startsWith(u)),[t,a]=j[o]||["AVISO","#ffd23f"];let n=document.getElementById("avisos");n||(document.head.append(Object.assign(document.createElement("style"),{textContent:`
+// Substitui a sala do Claude por uma conexão com o nosso servidor
+(() => {
+  let atual = null, ehAdmin = false, caixa = null, fechados = [];
+  // portal fechado aparece selado no lobby (quem impede a largada é o servidor)
+  const aplicarPortais = () => { if (typeof PORTALS !== 'undefined') PORTALS.forEach(q => { if (q.k) q.on = fechados.includes(q.k) ? 0 : 1; }); };
+  // anúncio em formato de faixa, com cor e título conforme o tipo
+  const TIPOS = { '📢': ['ANÚNCIO', '#ff9a1f'], '🔒': ['PORTAL FECHADO', '#e0334c'], '🔓': ['PORTAL ABERTO', '#2fbf6a'],
+    '🚪': ['VOCÊ SAIU DA SALA', '#e0334c'], '⛔': ['BANIDO', '#e0334c'] };
+  const aviso = msg => {
+    const icone = Object.keys(TIPOS).find(k => String(msg).startsWith(k)), [titulo, cor] = TIPOS[icone] || ['AVISO', '#ffd23f'];
+    let pilha = document.getElementById('avisos');
+    if (!pilha) {
+      document.head.append(Object.assign(document.createElement('style'), { textContent: `
       #avisos{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:100000;width:min(440px,calc(100vw - 24px));display:flex;flex-direction:column;gap:10px;pointer-events:none}
       .anuncio{position:relative;display:flex;align-items:center;gap:14px;padding:14px 16px 17px;border:2px solid var(--c);border-radius:18px;overflow:hidden;color:#fff;
         background:linear-gradient(135deg,#2f1b37,#140b18);box-shadow:0 12px 34px #0008,0 0 22px color-mix(in srgb,var(--c) 45%,transparent);font-family:"Trebuchet MS",sans-serif;animation:desce .45s cubic-bezier(.2,1.5,.4,1)}
@@ -8,7 +20,82 @@
       .anuncio u{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--c);transform-origin:left;animation:tempo 7s linear forwards}
       @keyframes desce{from{opacity:0;transform:translateY(-40px) scale(.9)}}
       @keyframes pulsa{50%{transform:scale(1.1)}}
-      @keyframes tempo{to{transform:scaleX(0)}}`})),n=Object.assign(document.createElement("div"),{id:"avisos"}),document.body.append(n));const i=(u,x)=>Object.assign(document.createElement(u),{textContent:x}),b=i("div",""),c=i("div","");for(b.append(i("b",t),i("span",o?String(e).slice(o.length).trim():e)),c.className="anuncio",c.style.setProperty("--c",a),c.append(i("i",o||"🔔"),b,i("u","")),n.append(c);n.children.length>3;)n.firstChild.remove();setTimeout(()=>c.remove(),7e3)},U=()=>{try{let e=localStorage.getItem("cambaleio-id");return e||localStorage.setItem("cambaleio-id",e=Math.random().toString(36).slice(2)+Date.now().toString(36)),e}catch{return""}},N=e=>e==="banido"?"⛔ Você foi banido.":"🚪 Você foi expulso da sala. Espere 5 minutos para voltar.",R=e=>{try{sessionStorage.setItem("cambaleio-fora",e)}catch{}try{raceSt="off"}catch{}location.reload()};addEventListener("load",z),document.readyState==="complete"&&z();function z(){let e=null;try{e=sessionStorage.getItem("cambaleio-fora"),sessionStorage.removeItem("cambaleio-fora")}catch{}e&&y(N(e))}const X=Math.random().toString(36).slice(2)+Date.now().toString(36);let O=null;const Y={join:async e=>{O&&O();let o,t=null,a=[],n={},i=!1,b=()=>{},c=()=>{};const u=s=>o.readyState===1&&o.send(JSON.stringify(s)),x=()=>{o=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws"),o.onopen=()=>{u({t:"join",room:e,token:U(),pagina:X,...window.CARTEIRA?window.CARTEIRA.entrada():{}}),u({t:"pres",data:n})},window.enviarSrv=u,o.onmessage=s=>{const d=JSON.parse(s.data);if(d.t==="oi"&&(t=d.id),d.t==="peers"&&(a=d.lista,b()),d.t==="start"&&c(d.r,d.n),d.t==="aviso"&&y(d.msg),d.t==="carteira"&&window.CARTEIRA&&window.CARTEIRA.receber(d),d.t==="fora"&&(i=!0,a=[],t?R(d.motivo):y(N(d.motivo))),d.t==="config"){window.CFG=d;try{MINP=d.minimo}catch{}try{hudEv()}catch{}v&&f&&g()}d.t==="portais"&&(C=d.fechados,V(),v&&f&&g()),d.t==="admin"&&(v=!0,g()),d.t==="estado"&&(w=d,v&&f&&g())},o.onclose=s=>{if(a=[],v=!1,E(),(s.code===4001||s.code===4002)&&!i){i=!0;const d=s.code===4002?"banido":"expulso";t?R(d):y(N(d))}i||setTimeout(x,2e3)}};return x(),O=()=>{i=!0,o.close()},p={enviar:u,outros:()=>a.filter(([s])=>s!==t)},{presence:s=>{Object.assign(n,s),u({t:"pres",data:s})},peers:()=>a.map(([s,d])=>({peer:s,isMe:s===t,sameTab:s===t,presence:d})),onPeers:s=>(b=s,()=>{b=()=>{}}),onStart:s=>{c=s},start:s=>u({t:"start",n:s}),leave:async()=>{i=!0,o.close()}}}};let A="resumo",w={invisivel:!1,banidos:[]},M="",P=0;const m={portal:"",anuncio:"",mapa:"100",busca:"",tit:null},D={comum:"Comum",raro:"Raro",epico:"Épico",lendario:"Lendário"},T={vitorias:"vitórias",mortes:"mortes",corridas:"corridas"},I=()=>(window.CFG||{}).titulos||[],W=`
+      @keyframes tempo{to{transform:scaleX(0)}}` }));
+      pilha = Object.assign(document.createElement('div'), { id: 'avisos' }); document.body.append(pilha);
+    }
+    const el = (tag, texto) => Object.assign(document.createElement(tag), { textContent: texto });
+    const caixaTexto = el('div', ''), d = el('div', '');
+    caixaTexto.append(el('b', titulo), el('span', icone ? String(msg).slice(icone.length).trim() : msg));
+    d.className = 'anuncio'; d.style.setProperty('--c', cor);
+    d.append(el('i', icone || '🔔'), caixaTexto, el('u', ''));
+    pilha.append(d); while (pilha.children.length > 3) pilha.firstChild.remove();
+    setTimeout(() => d.remove(), 7000);
+  };
+  const meuToken = () => {
+    try { let t = localStorage.getItem('cambaleio-id'); if (!t) localStorage.setItem('cambaleio-id', t = Math.random().toString(36).slice(2) + Date.now().toString(36)); return t; }
+    catch (e) { return ''; }
+  };
+  // expulso ou banido: sai da sala e o jogo recomeça do início, com o motivo na tela
+  const texto = motivo => motivo === 'banido' ? '⛔ Você foi banido.' : '🚪 Você foi expulso da sala. Espere 5 minutos para voltar.';
+  const reiniciar = motivo => {
+    try { sessionStorage.setItem('cambaleio-fora', motivo); } catch (e) {}
+    try { raceSt = 'off'; } catch (e) {}     // não conta como desistência da corrida
+    location.reload();
+  };
+  addEventListener('load', mostrarMotivo);
+  if (document.readyState === 'complete') mostrarMotivo();
+  function mostrarMotivo() {
+    let m = null;
+    try { m = sessionStorage.getItem('cambaleio-fora'); sessionStorage.removeItem('cambaleio-fora'); } catch (e) {}
+    if (m) aviso(texto(m));
+  }
+  const pagina = Math.random().toString(36).slice(2) + Date.now().toString(36); // identifica esta aba
+  let sairAnterior = null;
+  const base = { join: async nome => {
+    if (sairAnterior) sairAnterior();          // só uma conexão por aba
+    let ws, id = null, lista = [], estado = {}, fechou = false, aoMudar = () => {}, aoLargar = () => {};
+    const enviar = m => ws.readyState === 1 && ws.send(JSON.stringify(m));
+    const conectar = () => {
+      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+      ws.onopen = () => { enviar({ t: 'join', room: nome, token: meuToken(), pagina, ...(window.CARTEIRA ? window.CARTEIRA.entrada() : {}) }); enviar({ t: 'pres', data: estado }); };
+      window.enviarSrv = enviar;
+      ws.onmessage = e => {
+        const m = JSON.parse(e.data);
+        if (m.t === 'oi') id = m.id;
+        if (m.t === 'peers') { lista = m.lista; aoMudar(); }
+        if (m.t === 'start') aoLargar(m.r, m.n);
+        if (m.t === 'aviso') aviso(m.msg);
+        if (m.t === 'carteira' && window.CARTEIRA) window.CARTEIRA.receber(m);
+        if (m.t === 'fora') { fechou = true; lista = []; if (id) reiniciar(m.motivo); else aviso(texto(m.motivo)); }
+        if (m.t === 'config') { window.CFG = m; try { MINP = m.minimo; } catch (e) {} try { hudEv(); } catch (e) {} if (ehAdmin && caixa) painel(); }
+        if (m.t === 'portais') { fechados = m.fechados; aplicarPortais(); if (ehAdmin && caixa) painel(); }
+        if (m.t === 'admin') { ehAdmin = true; painel(); }
+        if (m.t === 'estado') { srv = m; if (ehAdmin && caixa) painel(); }
+      };
+      ws.onclose = e => {
+        lista = []; ehAdmin = false; fechar();
+        if ((e.code === 4001 || e.code === 4002) && !fechou) { fechou = true; const m = e.code === 4002 ? 'banido' : 'expulso'; if (id) reiniciar(m); else aviso(texto(m)); }
+        if (!fechou) setTimeout(conectar, 2000);
+      };
+    };
+    conectar();
+    sairAnterior = () => { fechou = true; ws.close(); };
+    atual = { enviar, outros: () => lista.filter(([p]) => p !== id) };
+    return {
+      presence: d => { Object.assign(estado, d); enviar({ t: 'pres', data: d }); },
+      peers: () => lista.map(([p, pres]) => ({ peer: p, isMe: p === id, sameTab: p === id, presence: pres })),
+      onPeers: f => { aoMudar = f; return () => { aoMudar = () => {}; }; },
+      onStart: f => { aoLargar = f; },
+      start: n => enviar({ t: 'start', n }),
+      leave: async () => { fechou = true; ws.close(); }
+    };
+  } };
+  // ===== painel de admin: só mostra botões; quem autoriza é o servidor =====
+  let aba = 'resumo', srv = { invisivel: false, banidos: [] }, assinatura = '', relogio = 0;
+  const rascunho = { portal: '', anuncio: '', mapa: '100', busca: '', tit: null };
+  const RAR = { comum: 'Comum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' }, TIP = { vitorias: 'vitórias', mortes: 'mortes', corridas: 'corridas' };
+  const listaTit = () => (window.CFG || {}).titulos || [];
+  const CSS = `
   #adm{position:fixed;top:12px;right:12px;z-index:99999;width:min(680px,calc(100vw - 24px));height:min(560px,calc(100vh - 24px));display:grid;grid-template-columns:168px 1fr;grid-template-rows:auto minmax(0,1fr);
    background:#14161f;color:#e7e9f0;border:1px solid #2c3040;border-radius:14px;box-shadow:0 24px 70px #000a;font:13px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;animation:admIn .18s ease-out;text-align:left}
   #adm.login{display:block;width:min(340px,calc(100vw - 24px));height:auto}
@@ -47,4 +134,174 @@
    #adm{top:6px;right:6px;width:min(520px,calc(100vw - 12px));height:calc(100vh - 12px);grid-template-columns:54px 1fr}
    #adm.login{height:auto}
    #adm nav{padding:6px}#adm nav button{justify-content:center;font-size:0;padding:6px 0}#adm nav button i{font-size:17px}
-   #adm header{padding:8px 12px}#adm main{padding:10px}}`,r=(e,o={},...t)=>{const a=Object.assign(document.createElement(e),o);return a.append(...t),a},l=(e,o,t="")=>r("button",{textContent:e,className:t,onclick:o}),h=(e,o,...t)=>r("div",{className:"card"},r("div",{className:"nome"},e,r("small",{textContent:o})),...t),L=(e,o)=>{const t=l(e,()=>{if(t.dataset.ok)return o();t.dataset.ok=1,t.textContent="Confirmar?",setTimeout(()=>{delete t.dataset.ok,t.textContent=e},3e3)},"verm");return t},F=(e,o)=>r("input",{placeholder:o,maxLength:100,value:m[e],oninput:t=>m[e]=t.target.value}),E=()=>{clearInterval(P),f&&f.remove(),f=null;const e=document.getElementById("adm-min");e&&e.remove()},G=()=>{E();const e=l("🛡️",g);e.id="adm-min",e.title="Abrir o painel admin",e.style.cssText="position:fixed;right:10px;top:45%;z-index:99999;width:44px;height:44px;border-radius:12px;border:1px solid #363b4f;background:#181b26;box-shadow:0 8px 20px #0008;font:21px sans-serif;cursor:pointer",document.body.append(e)},B=()=>JSON.stringify([v,A,w,C,window.CFG,p.outros().map(([e,o])=>[e,o.nm,!!o.r,o.tl,o.tw,o.td])]),J={resumo:["📊","Resumo",e=>{const o=p.outros(),t=(window.CFG||{}).natal!==!1,a=(i,b)=>r("div",{className:"num"},r("b",{textContent:i}),b);e.append(r("h4",{textContent:"Agora na sua sala"}),r("div",{className:"nums"},a(o.length+1,"jogadores"),a(o.filter(([,i])=>i.r).length,"em corrida"),a(w.banidos.length,"banidos"),a(2-[98,100].filter(i=>C.includes(i)).length,"portais abertos"),a(I().filter(i=>i.on!==!1).length,"títulos ativos"),a((window.CFG||{}).minimo||5,"mínimo p/ largar")));const n=!!(window.CFG||{}).protegido;e.append(r("h4",{textContent:"Proteção contra trapaça"}),h("Moedas, vitórias e títulos",n?"calculados e assinados pelo servidor":"crie a variável SEGREDO (16+ caracteres) no Render",r("span",{className:"selo"+(n?"":" fechado"),textContent:n?"LIGADA":"DESLIGADA"}))),e.append(r("h4",{textContent:"Evento de Natal (todas as salas)"}),h("🎄 Natal no lobby",t?"decoração e música ligadas":"lobby sem Natal, música normal",l("",()=>p.enviar({t:"cfg",c:{natal:!t}}),"chave"+(t?" on":""))))}],jogadores:["👥","Jogadores",e=>{const o=p.outros();e.append(r("h4",{textContent:"Na sua sala ("+o.length+")"})),o.length||e.append(r("p",{textContent:"Ninguém mais na sala por enquanto."})),(o.length>3||m.busca)&&e.append(r("input",{placeholder:"🔎 Buscar pelo nome",value:m.busca,onchange:t=>{m.busca=t.target.value,g()}}));for(const[t,a]of o){if(!String(a.nm||t).toLowerCase().includes(m.busca.toLowerCase()))continue;const n=I().find(i=>i.id===a.tl);e.append(h(a.nm||t,(a.r?"🏃 em corrida":"🕒 no lobby")+(n?" • "+n.icone+" "+n.nome:"")+" • 🥇 "+(a.tw|0)+" 💀 "+(a.td|0),l("Expulsar",()=>p.enviar({t:"expulsar",id:t}),"laranja"),L("Banir",()=>p.enviar({t:"banir",id:t}))))}e.append(r("h4",{textContent:"Banidos ("+w.banidos.length+")"})),w.banidos.length||e.append(r("p",{textContent:"Nenhum jogador banido."}));for(const t of w.banidos)e.append(h(t.nome,"banido de todas as salas",l("Desbanir",()=>p.enviar({t:"desbanir",id:t.id}),"verde")))}],mapas:["🗺️","Mapas",e=>{e.append(r("h4",{textContent:"Portais (todas as salas)"}),F("portal","Aviso ao fechar ou abrir (opcional)"));for(const[t,a]of[[98,"🌿 Floresta Amazônica"],[100,"🌴 Pântano do Jacaré"]]){const n=C.includes(t);e.append(h(a,n?"ninguém consegue largar":"liberado para jogar",r("span",{className:"selo"+(n?" fechado":""),textContent:n?"FECHADO":"ABERTO"}),l(n?"🔓 Abrir":"🔒 Fechar",()=>{p.enviar({t:"portal",n:t,fechar:!n,msg:m.portal}),m.portal=""},n?"verde":"verm")))}e.append(r("h4",{textContent:"Largada na sua sala"}));const o=r("select",{onchange:t=>m.mapa=t.target.value});[[100,"Pântano do Jacaré"],[98,"Floresta Amazônica"],[1,"Mapa 1"],[2,"Mapa 2"],[3,"Mapa 3"],[4,"Mapa 4"],[5,"Mapa 5"],[6,"Mapa 6"],[99,"Mapa 99"]].forEach(([t,a])=>o.append(new Option(a,t))),o.value=m.mapa,e.append(o,l("🏁 Largar agora",()=>p.enviar({t:"forcar",n:+m.mapa}),"verde larga"))}],geral:["⚙️","Geral",e=>{const o=window.CFG||{minimo:5,recurso:{}};e.append(r("h4",{textContent:"Largada geral (todas as salas)"}),r("p",{textContent:"Quantos jogadores livres a sala precisa ter para largar."}));const t=r("div",{});t.style.cssText="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px";for(let a=1;a<=5;a++)t.append(l(String(a),()=>p.enviar({t:"cfg",c:{minimo:a}}),o.minimo===a?"verde":""));e.append(t,r("h4",{textContent:"Recurso dos portais"}),r("p",{textContent:"No modo evento, as moedas da corrida viram 🎟️ moedas de evento."}));for(const[a,n]of[[98,"🌿 Floresta Amazônica"],[100,"🐊 Pântano do Jacaré"]]){const i=(o.recurso||{})[a]==="evento";e.append(h(n,i?"ganha moedas de evento":"ganha moedas normais",l("Normal",()=>p.enviar({t:"cfg",c:{portal:a,recurso:"normal"}}),i?"":"verde"),l("🎟️ Evento",()=>p.enviar({t:"cfg",c:{portal:a,recurso:"evento"}}),i?"laranja":"")))}}],roupas:["👕","Roupas",e=>{e.append(r("h4",{textContent:"Looks prontos"}),r("p",{textContent:"Escolha se aparece, se é normal ou lendária e o preço em 🎟️."}));const o=typeof LOOKS<"u"?LOOKS:[];for(const t of o){const a=((window.CFG||{}).looks||{})[t.id]||{on:!0,tipo:"lendaria",preco:100},n=c=>p.enviar({t:"cfg",c:{look:t.id,dados:c}}),i=r("select",{onchange:c=>n({tipo:c.target.value})});i.append(new Option("Normal","normal"),new Option("Lendária","lendaria")),i.value=a.tipo,i.style.cssText="width:auto;margin:0;padding:6px";const b=r("input",{type:"number",min:0,value:a.preco,onchange:c=>n({preco:Math.max(0,Math.floor(+c.target.value||0))})});b.style.cssText="width:70px;margin:0;padding:6px",e.append(h(t.nome+(t.id.endsWith("-f")?" (menina)":""),a.on?t.desc:"oculta no jogo",r("span",{className:"selo"+(a.on?"":" fechado"),textContent:a.on?"VISÍVEL":"OCULTA"}),l(a.on?"Ocultar":"Mostrar",()=>n({on:!a.on}),a.on?"":"verde"),i,b))}}],titulos:["🏅","Títulos",e=>{const o=I(),t=n=>p.enviar({t:"cfg",c:{titulos:n}}),a=m.tit;if(a){const n=(c,u)=>r("div",{},r("label",{textContent:c}),u),i=(c,u,x="text")=>r("input",{type:x,maxLength:u,value:a[c],oninput:s=>a[c]=s.target.value}),b=(c,u)=>{const x=r("select",{onchange:s=>a[c]=s.target.value});return Object.entries(u).forEach(([s,d])=>x.append(new Option(d,s))),x.value=a[c],x};e.append(r("h4",{textContent:a.novo?"Novo título":"Editar título"}),r("div",{className:"grade"},n("Nome",i("nome",24)),n("Ícone (emoji)",i("icone",4)),n("Conta o quê",b("tipo",T)),n("Quantidade",i("meta",7,"number")),n("Raridade",b("raridade",D))),n("Descrição",i("desc",100)),l("💾 Salvar",()=>{const c=Math.floor(+a.meta);if(!a.nome.trim()||!(c>=1&&c<=1e6))return y("Preencha o nome e uma quantidade de 1 a 1000000.");const{novo:u,...x}=a;x.meta=c,t(u?[...o,x]:o.map(s=>s.id===x.id?x:s)),m.tit=null,g()},"verde larga"),l("Cancelar",()=>{m.tit=null,g()},"larga"));return}e.append(r("h4",{textContent:"Títulos ("+o.length+"/20)"}),r("p",{textContent:"Valem para todas as salas. Com a proteção ligada, o servidor confere quem pode usar cada um."}));for(const n of o)e.append(h((n.icone||"")+" "+n.nome,D[n.raridade]+" • "+n.meta+" "+(n.meta===1?T[n.tipo].slice(0,-1):T[n.tipo])+(n.on===!1?" • DESLIGADO":""),l("✏️",()=>{m.tit={...n},g()}),l(n.on===!1?"Ligar":"Desligar",()=>t(o.map(i=>i.id===n.id?{...i,on:i.on===!1}:i)),n.on===!1?"verde":""),L("🗑️",()=>t(o.filter(i=>i.id!==n.id)))));o.length<20&&e.append(l("➕ Novo título",()=>{m.tit={novo:!0,id:"t"+Date.now().toString(36),nome:"",icone:"⭐",tipo:"vitorias",meta:10,raridade:"raro",desc:"",on:!0},g()},"verde larga")),e.append(L("↩️ Restaurar títulos padrão",()=>p.enviar({t:"cfg",c:{titulosPadrao:!0}})))}],avisos:["📢","Avisos",e=>{e.append(r("h4",{textContent:"Mensagens prontas"}));for(const o of["A corrida vai começar, venham para o lobby!","Evento ativo: joguem nos portais e ganhem 🎟️!","Feliz Natal, cambaleadores! 🎄"])e.append(l(o,()=>{m.anuncio=o,g()},"larga"));e.append(r("h4",{textContent:"Mensagem para a sua sala"}),F("anuncio","Escreva o anúncio"),l("📢 Enviar anúncio",()=>{m.anuncio.trim()&&p.enviar({t:"anunciar",msg:m.anuncio}),m.anuncio="",g()},"laranja larga"))}],eu:["👻","Invisível",e=>{const o=w.invisivel;e.append(r("h4",{textContent:"Modo fantasma"}),h("Ficar invisível",o?"os outros não veem você":"todos veem você",l("",()=>p.enviar({t:"invisivel",on:!o}),"chave"+(o?" on":""))),r("p",{textContent:"Invisível, você não entra nas próximas largadas."}),l("— Minimizar painel",G,"larga"))}]};function g(){const e=!!f,o=f?f.querySelector("main").scrollTop:0;if(E(),!p)return y("Entre no jogo antes de abrir o admin.");document.getElementById("adm-css")||document.head.append(r("style",{id:"adm-css",textContent:W})),f=r("div",{id:"adm"},r("header",{},r("div",{},r("b",{textContent:"Cambaleio · Administração"}),r("small",{textContent:v?"Conectado":"Acesso restrito"})),v?l("—",G):l("✕",E))),f.addEventListener("keydown",a=>a.stopPropagation());const t=r("main");if(!v){const a=r("input",{type:"password",placeholder:"Senha"}),n=()=>{p.enviar({t:"login",senha:a.value}),a.value=""};a.onkeydown=i=>{i.key==="Enter"&&n()},f.className="login",t.append(r("h4",{textContent:"Senha de administrador"}),a,l("Entrar",n,"verde larga")),f.append(t),document.body.append(f),a.focus();return}f.append(r("nav",{},...Object.entries(J).map(([a,[n,i]])=>r("button",{className:a===A?"on":"",onclick:()=>{A=a,g()}},r("i",{textContent:n}),i))),t),J[A][2](t),e&&(f.style.animation="none"),document.body.append(f),t.scrollTop=o,M=B(),P=setInterval(()=>{B()!==M&&!/INPUT|SELECT/.test(document.activeElement.tagName)&&g()},800)}let S="",k=[];addEventListener("keydown",e=>{/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.key.length!==1||(S=(S+e.key.toLowerCase()).slice(-5),S==="jradm"&&(S="",g()))}),addEventListener("pointerdown",e=>{const o=document.getElementById("lv");if(!o)return;const t=o.getBoundingClientRect();e.clientX<t.left||e.clientX>t.right||e.clientY<t.top||e.clientY>t.bottom||(k=k.filter(a=>Date.now()-a<4e3),k.push(Date.now()),k.length>=7&&(k=[],g()))},!0),window.claude={use:async e=>e==="room"?Y:null}})();
+   #adm header{padding:8px 12px}#adm main{padding:10px}}`;
+  const no = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
+  const botao = (texto, f, classe = '') => no('button', { textContent: texto, className: classe, onclick: f });
+  const cartao = (titulo, sub, ...acoes) => no('div', { className: 'card' }, no('div', { className: 'nome' }, titulo, no('small', { textContent: sub })), ...acoes);
+  // banir pede um segundo toque para confirmar
+  const confirmar = (texto, f) => { const b = botao(texto, () => { if (b.dataset.ok) return f(); b.dataset.ok = 1; b.textContent = 'Confirmar?'; setTimeout(() => { delete b.dataset.ok; b.textContent = texto; }, 3000); }, 'verm'); return b; };
+  const campo = (chave, placeholder) => no('input', { placeholder, maxLength: 100, value: rascunho[chave], oninput: e => rascunho[chave] = e.target.value });
+  const fechar = () => { clearInterval(relogio); if (caixa) caixa.remove(); caixa = null; const m = document.getElementById('adm-min'); if (m) m.remove(); };
+  // logado, o painel não fecha: vira um botão pequeno no canto
+  const minimizar = () => {
+    fechar();
+    const b = botao('🛡️', painel); b.id = 'adm-min'; b.title = 'Abrir o painel admin';
+    b.style.cssText = 'position:fixed;right:10px;top:45%;z-index:99999;width:44px;height:44px;border-radius:12px;border:1px solid #363b4f;background:#181b26;box-shadow:0 8px 20px #0008;font:21px sans-serif;cursor:pointer';
+    document.body.append(b);
+  };
+  const dados = () => JSON.stringify([ehAdmin, aba, srv, fechados, window.CFG, atual.outros().map(([p, s]) => [p, s.nm, !!s.r, s.tl, s.tw, s.td])]);
+
+  const ABAS = {
+    resumo: ['📊', 'Resumo', m => {
+      const outros = atual.outros(), natal = (window.CFG || {}).natal !== false;
+      const num = (n, t) => no('div', { className: 'num' }, no('b', { textContent: n }), t);
+      m.append(no('h4', { textContent: 'Agora na sua sala' }), no('div', { className: 'nums' },
+        num(outros.length + 1, 'jogadores'), num(outros.filter(([, s]) => s.r).length, 'em corrida'), num(srv.banidos.length, 'banidos'),
+        num(2 - [98, 100].filter(k => fechados.includes(k)).length, 'portais abertos'), num(listaTit().filter(t => t.on !== false).length, 'títulos ativos'), num((window.CFG || {}).minimo || 5, 'mínimo p/ largar')));
+      const prot = !!(window.CFG || {}).protegido;
+      m.append(no('h4', { textContent: 'Proteção contra trapaça' }), cartao('Moedas, vitórias e títulos', prot ? 'calculados e assinados pelo servidor' : 'crie a variável SEGREDO (16+ caracteres) no Render',
+        no('span', { className: 'selo' + (prot ? '' : ' fechado'), textContent: prot ? 'LIGADA' : 'DESLIGADA' })));
+      m.append(no('h4', { textContent: 'Evento de Natal (todas as salas)' }), cartao('🎄 Natal no lobby', natal ? 'decoração e música ligadas' : 'lobby sem Natal, música normal',
+        botao('', () => atual.enviar({ t: 'cfg', c: { natal: !natal } }), 'chave' + (natal ? ' on' : ''))));
+    }],
+    jogadores: ['👥', 'Jogadores', m => {
+      const outros = atual.outros();
+      m.append(no('h4', { textContent: 'Na sua sala (' + outros.length + ')' }));
+      if (!outros.length) m.append(no('p', { textContent: 'Ninguém mais na sala por enquanto.' }));
+      if (outros.length > 3 || rascunho.busca) m.append(no('input', { placeholder: '🔎 Buscar pelo nome', value: rascunho.busca, onchange: e => { rascunho.busca = e.target.value; painel(); } }));
+      for (const [pid, s] of outros) {
+        if (!String(s.nm || pid).toLowerCase().includes(rascunho.busca.toLowerCase())) continue;
+        const t = listaTit().find(q => q.id === s.tl);
+        m.append(cartao(s.nm || pid, (s.r ? '🏃 em corrida' : '🕒 no lobby') + (t ? ' • ' + t.icone + ' ' + t.nome : '') + ' • 🥇 ' + (s.tw | 0) + ' 💀 ' + (s.td | 0),
+          botao('Expulsar', () => atual.enviar({ t: 'expulsar', id: pid }), 'laranja'),
+          confirmar('Banir', () => atual.enviar({ t: 'banir', id: pid }))));
+      }
+      m.append(no('h4', { textContent: 'Banidos (' + srv.banidos.length + ')' }));
+      if (!srv.banidos.length) m.append(no('p', { textContent: 'Nenhum jogador banido.' }));
+      for (const b of srv.banidos) m.append(cartao(b.nome, 'banido de todas as salas', botao('Desbanir', () => atual.enviar({ t: 'desbanir', id: b.id }), 'verde')));
+    }],
+    mapas: ['🗺️', 'Mapas', m => {
+      m.append(no('h4', { textContent: 'Portais (todas as salas)' }), campo('portal', 'Aviso ao fechar ou abrir (opcional)'));
+      for (const [k, nome] of [[100, '🌴 Pântano do Jacaré'], [98, '🌿 Floresta Amazônica']]) {
+        const f = fechados.includes(k);
+        m.append(cartao(nome, f ? 'ninguém consegue largar' : 'liberado para jogar',
+          no('span', { className: 'selo' + (f ? ' fechado' : ''), textContent: f ? 'FECHADO' : 'ABERTO' }),
+          botao(f ? '🔓 Abrir' : '🔒 Fechar', () => { atual.enviar({ t: 'portal', n: k, fechar: !f, msg: rascunho.portal }); rascunho.portal = ''; }, f ? 'verde' : 'verm')));
+      }
+      m.append(no('h4', { textContent: 'Largada na sua sala' }));
+      const sel = no('select', { onchange: e => rascunho.mapa = e.target.value });
+      [[100, 'Pântano do Jacaré'], [98, 'Floresta Amazônica'], [1, 'Mapa 1'], [2, 'Mapa 2'], [3, 'Mapa 3'], [4, 'Mapa 4'], [5, 'Mapa 5'], [6, 'Mapa 6'], [99, 'Mapa 99']]
+        .forEach(([v, t]) => sel.append(new Option(t, v)));
+      sel.value = rascunho.mapa;
+      m.append(sel, botao('🏁 Largar agora', () => atual.enviar({ t: 'forcar', n: +rascunho.mapa }), 'verde larga'));
+    }],
+    geral: ['⚙️', 'Geral', m => {
+      const cfg = window.CFG || { minimo: 5, recurso: {} };
+      m.append(no('h4', { textContent: 'Largada geral (todas as salas)' }), no('p', { textContent: 'Quantos jogadores livres a sala precisa ter para largar.' }));
+      const linha = no('div', {}); linha.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px';
+      for (let n = 1; n <= 5; n++) linha.append(botao(String(n), () => atual.enviar({ t: 'cfg', c: { minimo: n } }), cfg.minimo === n ? 'verde' : ''));
+      m.append(linha, no('h4', { textContent: 'Recurso dos portais' }), no('p', { textContent: 'No modo evento, as moedas da corrida viram 🎟️ moedas de evento.' }));
+      for (const [k, nome] of [[100, '🐊 Pântano do Jacaré'], [98, '🌿 Floresta Amazônica']]) {
+        const ev = (cfg.recurso || {})[k] === 'evento';
+        m.append(cartao(nome, ev ? 'ganha moedas de evento' : 'ganha moedas normais',
+          botao('Normal', () => atual.enviar({ t: 'cfg', c: { portal: k, recurso: 'normal' } }), ev ? '' : 'verde'),
+          botao('🎟️ Evento', () => atual.enviar({ t: 'cfg', c: { portal: k, recurso: 'evento' } }), ev ? 'laranja' : '')));
+      }
+    }],
+    roupas: ['👕', 'Roupas', m => {
+      m.append(no('h4', { textContent: 'Looks prontos' }), no('p', { textContent: 'Escolha se aparece, se é normal ou lendária e o preço em 🎟️.' }));
+      const looks = typeof LOOKS !== 'undefined' ? LOOKS : [];
+      for (const l of looks) {
+        const c = ((window.CFG || {}).looks || {})[l.id] || { on: true, tipo: 'lendaria', preco: 100 };
+        const env = d => atual.enviar({ t: 'cfg', c: { look: l.id, dados: d } });
+        const tipo = no('select', { onchange: e => env({ tipo: e.target.value }) });
+        tipo.append(new Option('Normal', 'normal'), new Option('Lendária', 'lendaria')); tipo.value = c.tipo; tipo.style.cssText = 'width:auto;margin:0;padding:6px';
+        const preco = no('input', { type: 'number', min: 0, value: c.preco, onchange: e => env({ preco: Math.max(0, Math.floor(+e.target.value || 0)) }) }); preco.style.cssText = 'width:70px;margin:0;padding:6px';
+        m.append(cartao(l.nome + (l.id.endsWith('-f') ? ' (menina)' : ''), c.on ? l.desc : 'oculta no jogo', no('span', { className: 'selo' + (c.on ? '' : ' fechado'), textContent: c.on ? 'VISÍVEL' : 'OCULTA' }),
+          botao(c.on ? 'Ocultar' : 'Mostrar', () => env({ on: !c.on }), c.on ? '' : 'verde'), tipo, preco));
+      }
+    }],
+    titulos: ['🏅', 'Títulos', m => {
+      const lista = listaTit(), salvar = l => atual.enviar({ t: 'cfg', c: { titulos: l } });
+      const d = rascunho.tit;
+      if (d) {
+        const item = (rotulo, el) => no('div', {}, no('label', { textContent: rotulo }), el);
+        const texto = (k, max, tipo = 'text') => no('input', { type: tipo, maxLength: max, value: d[k], oninput: e => d[k] = e.target.value });
+        const escolha = (k, ops) => { const s = no('select', { onchange: e => d[k] = e.target.value }); Object.entries(ops).forEach(([v, t]) => s.append(new Option(t, v))); s.value = d[k]; return s; };
+        m.append(no('h4', { textContent: d.novo ? 'Novo título' : 'Editar título' }),
+          no('div', { className: 'grade' }, item('Nome', texto('nome', 24)), item('Ícone (emoji)', texto('icone', 4)), item('Conta o quê', escolha('tipo', TIP)), item('Quantidade', texto('meta', 7, 'number')), item('Raridade', escolha('raridade', RAR))),
+          item('Descrição', texto('desc', 100)),
+          botao('💾 Salvar', () => {
+            const meta = Math.floor(+d.meta);
+            if (!d.nome.trim() || !(meta >= 1 && meta <= 1000000)) return aviso('Preencha o nome e uma quantidade de 1 a 1000000.');
+            const { novo, ...t } = d; t.meta = meta;
+            salvar(novo ? [...lista, t] : lista.map(q => q.id === t.id ? t : q)); rascunho.tit = null; painel();
+          }, 'verde larga'), botao('Cancelar', () => { rascunho.tit = null; painel(); }, 'larga'));
+        return;
+      }
+      m.append(no('h4', { textContent: 'Títulos (' + lista.length + '/20)' }), no('p', { textContent: 'Valem para todas as salas. Com a proteção ligada, o servidor confere quem pode usar cada um.' }));
+      for (const t of lista) m.append(cartao((t.icone || '') + ' ' + t.nome, RAR[t.raridade] + ' • ' + t.meta + ' ' + (t.meta === 1 ? TIP[t.tipo].slice(0, -1) : TIP[t.tipo]) + (t.on === false ? ' • DESLIGADO' : ''),
+        botao('✏️', () => { rascunho.tit = { ...t }; painel(); }),
+        botao(t.on === false ? 'Ligar' : 'Desligar', () => salvar(lista.map(q => q.id === t.id ? { ...q, on: q.on === false } : q)), t.on === false ? 'verde' : ''),
+        confirmar('🗑️', () => salvar(lista.filter(q => q.id !== t.id)))));
+      if (lista.length < 20) m.append(botao('➕ Novo título', () => { rascunho.tit = { novo: true, id: 't' + Date.now().toString(36), nome: '', icone: '⭐', tipo: 'vitorias', meta: 10, raridade: 'raro', desc: '', on: true }; painel(); }, 'verde larga'));
+      m.append(confirmar('↩️ Restaurar títulos padrão', () => atual.enviar({ t: 'cfg', c: { titulosPadrao: true } })));
+    }],
+    avisos: ['📢', 'Avisos', m => {
+      m.append(no('h4', { textContent: 'Mensagens prontas' }));
+      for (const t of ['A corrida vai começar, venham para o lobby!', 'Evento ativo: joguem nos portais e ganhem 🎟️!', 'Feliz Natal, cambaleadores! 🎄'])
+        m.append(botao(t, () => { rascunho.anuncio = t; painel(); }, 'larga'));
+      m.append(no('h4', { textContent: 'Mensagem para a sua sala' }), campo('anuncio', 'Escreva o anúncio'),
+        botao('📢 Enviar anúncio', () => { if (rascunho.anuncio.trim()) atual.enviar({ t: 'anunciar', msg: rascunho.anuncio }); rascunho.anuncio = ''; painel(); }, 'laranja larga'));
+    }],
+    eu: ['👻', 'Invisível', m => {
+      const on = srv.invisivel;
+      m.append(no('h4', { textContent: 'Modo fantasma' }),
+        cartao('Ficar invisível', on ? 'os outros não veem você' : 'todos veem você',
+          botao('', () => atual.enviar({ t: 'invisivel', on: !on }), 'chave' + (on ? ' on' : ''))),
+        no('p', { textContent: 'Invisível, você não entra nas próximas largadas.' }),
+        botao('— Minimizar painel', minimizar, 'larga'));
+    }]
+  };
+
+  function painel() {
+    const jaAberto = !!caixa, rolagem = caixa ? caixa.querySelector('main').scrollTop : 0;
+    fechar();
+    if (!atual) return aviso('Entre no jogo antes de abrir o admin.');
+    if (!document.getElementById('adm-css')) document.head.append(no('style', { id: 'adm-css', textContent: CSS }));
+    caixa = no('div', { id: 'adm' }, no('header', {}, no('div', {}, no('b', { textContent: 'Cambaleio · Administração' }),
+      no('small', { textContent: ehAdmin ? 'Conectado' : 'Acesso restrito' })), ehAdmin ? botao('—', minimizar) : botao('✕', fechar)));
+    caixa.addEventListener('keydown', e => e.stopPropagation());
+    const corpo = no('main');
+    if (!ehAdmin) {
+      const s = no('input', { type: 'password', placeholder: 'Senha' });
+      const entrar = () => { atual.enviar({ t: 'login', senha: s.value }); s.value = ''; };
+      s.onkeydown = e => { if (e.key === 'Enter') entrar(); };
+      caixa.className = 'login'; corpo.append(no('h4', { textContent: 'Senha de administrador' }), s, botao('Entrar', entrar, 'verde larga'));
+      caixa.append(corpo); document.body.append(caixa); s.focus(); return;
+    }
+    caixa.append(no('nav', {}, ...Object.entries(ABAS).map(([k, [icone, nome]]) =>
+      no('button', { className: k === aba ? 'on' : '', onclick: () => { aba = k; painel(); } }, no('i', { textContent: icone }), nome))), corpo);
+    ABAS[aba][2](corpo);
+    if (jaAberto) caixa.style.animation = 'none'; // não pisca ao atualizar
+    document.body.append(caixa); corpo.scrollTop = rolagem;
+    // atualiza sozinho quando alguém entra, sai ou algo muda
+    assinatura = dados();
+    relogio = setInterval(() => { if (dados() !== assinatura && !/INPUT|SELECT/.test(document.activeElement.tagName)) painel(); }, 800);
+  }
+  let digitado = '', toques = [];
+  addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.key.length !== 1) return;
+    digitado = (digitado + e.key.toLowerCase()).slice(-5);
+    if (digitado === 'jradm') { digitado = ''; painel(); }
+  });
+  addEventListener('pointerdown', e => {
+    const el = document.getElementById('lv'); if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    toques = toques.filter(t => Date.now() - t < 4000); toques.push(Date.now());
+    if (toques.length >= 7) { toques = []; painel(); }
+  }, true);
+
+  window.claude = { use: async nome => nome === 'room' ? base : null };
+})();

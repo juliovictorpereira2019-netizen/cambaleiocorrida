@@ -1,1 +1,11 @@
-(()=>{const t=document.getElementById("je"),m=document.getElementById("cp"),n=document.getElementById("cpj"),o=e=>{e.key!=="Tab"&&e.stopImmediatePropagation()};addEventListener("keydown",o,!0);let c=!1;const s=()=>{c||(c=!0,t.classList.add("out"),setTimeout(()=>{t.remove(),n.focus({preventScroll:!0})},480))};t.onclick=s,setTimeout(s,2800),n.onclick=()=>{if(m.remove(),removeEventListener("keydown",o,!0),!matchMedia("(pointer:coarse)").matches){const e=document.getElementById("nm");e.focus(),e.select()}}})();
+
+(()=>{
+const je=document.getElementById('je'),cp=document.getElementById('cp'),bt=document.getElementById('cpj');
+// enquanto a abertura está na tela, o teclado não chega no jogo
+const block=e=>{if(e.key==='Tab')return;e.stopImmediatePropagation()};
+addEventListener('keydown',block,true);
+let gone=false;
+const skip=()=>{if(gone)return;gone=true;je.classList.add('out');setTimeout(()=>{je.remove();bt.focus({preventScroll:true})},480)};
+je.onclick=skip;setTimeout(skip,2800);
+bt.onclick=()=>{cp.remove();removeEventListener('keydown',block,true);if(!matchMedia('(pointer:coarse)').matches){const n=document.getElementById('nm');n.focus();n.select()}};
+})();

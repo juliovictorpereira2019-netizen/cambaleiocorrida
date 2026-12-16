@@ -1,1 +1,139 @@
-(function(){const L=document.getElementById("menu"),u=document.createElement("div");u.id="chw",u.hidden=!0,u.innerHTML='<button id="chb" type="button" aria-label="Chat" title="Chat (T)">💬<i hidden>0</i></button><div id="chf" aria-live="polite"></div><div id="chp" hidden role="dialog" aria-label="Chat da sala"><div class="ch-h"><h4>💬 Chat</h4><small></small><button class="ch-x" type="button" aria-label="Fechar chat">✕</button></div><div id="chl"></div><div class="ch-q"></div><div class="ch-f"><input id="chi" type="text" maxlength="120" placeholder="Diga algo… (Enter envia)" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send" aria-label="Mensagem"><button id="chs" type="button" aria-label="Enviar">➤</button></div></div>',document.body.appendChild(u);const f=e=>u.querySelector(e),p=f("#chb"),C=p.querySelector("i"),m=f("#chf"),h=f("#chp"),r=f("#chl"),s=f("#chi"),O=h.querySelector("h4"),F=h.querySelector("small");["👋","😂","🔥","👏","😮","GG"].forEach(e=>{const n=document.createElement("button");n.type="button",n.textContent=e,n.onclick=()=>{k(e==="GG"?"GG! 🏆":e)},h.querySelector(".ch-q").appendChild(n)});const N=e=>String(e??"").replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim().slice(0,120),I=e=>"hsl("+hueOf(e)+",80%,68%)";let v=0,q=0,E=0,x=[],y={},T=null,S=!1;const g={},H=()=>!h.hidden;function w(e,n,i,t){const o=document.createElement("div");if(o.className="cm"+(i?" me":"")+(t?" sys":""),t)o.textContent=n;else{const c=document.createElement("b");c.textContent=e,c.style.color=I(e);const l=document.createElement("span");l.textContent=n,o.append(c,l)}const a=r.scrollHeight-r.scrollTop-r.clientHeight<40;for(r.appendChild(o);r.children.length>60;)r.removeChild(r.firstChild);if((a||i)&&(r.scrollTop=r.scrollHeight),!t&&(g[e]={t:n,at:performance.now(),until:performance.now()+6e3,lines:null},!H())){const c=document.createElement("div");c.className="cf";const l=document.createElement("b");for(l.textContent=e,l.style.color=I(e),c.append(l,document.createTextNode(n)),m.appendChild(c);m.children.length>4;)m.removeChild(m.firstChild);setTimeout(()=>c.remove(),8100),i||(v++,C.textContent=v>9?"9+":v,C.hidden=!1)}}function k(e){const n=N(e);if(!n)return!1;const i=Date.now();return i-q<700?(s.classList.remove("nope"),s.offsetWidth,s.classList.add("nope"),!1):(q=i,w(typeof pname=="string"&&pname||"Jogador",n,!0,!1),typeof RM<"u"&&RM?(E=Math.max(Date.now(),E+1),x.push({i:E,x:n}),x=x.slice(-4),pres({ch:x})):S||(S=!0,w(""," Sem conexão em tempo real: só você vê as mensagens.",!1,!0)),!0)}function M(e){h.hidden=!1,p.classList.add("on"),v=0,C.hidden=!0,m.innerHTML="";try{for(const n in keys)keys[n]=0}catch{}try{p.blur()}catch{}r.scrollTop=r.scrollHeight,e!==!1&&setTimeout(()=>{try{s.focus({preventScroll:!0})}catch{}},30)}function b(){h.hidden=!0,p.classList.remove("on");try{s.blur()}catch{}}function P(){k(s.value)&&(s.value="")}p.onclick=()=>H()?b():M(),h.querySelector(".ch-x").onclick=b,f("#chs").onclick=()=>{P();try{s.focus({preventScroll:!0})}catch{}},addEventListener("keydown",e=>{document.activeElement===s&&(e.stopImmediatePropagation(),!e.isComposing&&(e.key==="Enter"?(e.preventDefault(),P()):e.key==="Escape"&&(e.preventDefault(),b())))},!0),addEventListener("keyup",e=>{document.activeElement===s&&e.stopImmediatePropagation()},!0),addEventListener("keydown",e=>{if(e.code!=="KeyT"||e.ctrlKey||e.metaKey||e.altKey||u.hidden)return;const n=document.activeElement;if(n&&(n.tagName==="INPUT"||n.tagName==="TEXTAREA"||n.tagName==="SELECT"))return;const i=document.getElementById("tut"),t=document.getElementById("wp");i&&!i.hidden||t&&!t.hidden||(e.preventDefault(),M())}),setInterval(()=>{if(!u.hidden)try{typeof roomCode<"u"&&roomCode!==T&&(T!==null&&w("",'Você entrou na sala "'+roomCode+'"',!1,!0),T=roomCode,y={},x=[],S=!1,O.textContent="💬 Sala "+roomCode);const e=typeof RM<"u"&&RM?peersNow():[];F.textContent="👥 "+Math.max(1,e.length)+(RM?"":" · offline");for(const n of e){if(n.isMe)continue;const i=n.presence&&n.presence.ch,t=Array.isArray(i)?i.filter(c=>c&&typeof c.i=="number"&&isFinite(c.i)&&typeof c.x=="string").slice(-4):[],o=t.reduce((c,l)=>Math.max(c,l.i),0);if(!(n.peer in y)){y[n.peer]=o;continue}const a=t.filter(c=>c.i>y[n.peer]).sort((c,l)=>c.i-l.i);if(a.length){y[n.peer]=o;const c=cleanNm(n.presence.nm);a.forEach(l=>{const d=N(l.x);d&&w(c,d,!1,!1)})}}}catch{}},400);function U(e,n){const i=e.split(" "),t=[];let o="";const a=c=>cx.measureText(c).width<=n;for(let c of i){for(;!a(c)&&c.length>1;){let d=c.length-1;for(;d>1&&!a(c.slice(0,d));)d--;o&&(t.push(o),o=""),t.push(c.slice(0,d)),c=c.slice(d)}const l=o?o+" "+c:c;a(l)?o=l:(t.push(o),o=c)}return o&&t.push(o),t.length>3&&(t.length=3,t[2]=t[2].replace(/.{0,2}$/,"…")),t}function A(e,n,i){const t=g[e];if(!t)return;const o=performance.now();if(o>t.until){delete g[e];return}cx.save(),cx.font='bold 13px "Trebuchet MS","Segoe UI",sans-serif',t.lines||(t.lines=U(t.t,150),t.w=Math.max(...t.lines.map(G=>cx.measureText(G).width))+18);const a=16,c=t.lines.length*a+10,l=t.w,d=Math.min(1,(t.until-o)/600),J=Math.min(1,(o-t.at)/160);cx.globalAlpha=d,cx.translate(n,i);const K=.6+.4*J+(J<1,0);cx.scale(K,K),cx.lineJoin="round",cx.lineWidth=2.5,cx.strokeStyle="#2a1511",cx.fillStyle="rgba(255,252,244,.97)",cx.beginPath(),(cx.roundRect||cx.rect).call(cx,-l/2,-c,l,c,10),cx.fill(),cx.stroke(),cx.beginPath(),cx.moveTo(-6,-1.5),cx.lineTo(0,8),cx.lineTo(6,-1.5),cx.closePath(),cx.fill(),cx.beginPath(),cx.moveTo(-6,-1),cx.lineTo(0,8),cx.lineTo(6,-1),cx.stroke(),cx.fillStyle="#fffcf4",cx.fillRect(-5,-3.5,10,4),cx.fillStyle="#2a1511",cx.textAlign="center",cx.textBaseline="middle",t.lines.forEach((G,W)=>cx.fillText(G,0,-c+5+a/2+W*a)),cx.restore()}const B=()=>{try{R&&typeof pname=="string"&&g[pname||"Jogador"]&&A(pname||"Jogador",R.h.position.x,R.h.position.y-34+(lvl<0?prof:0))}catch{}};try{const e=drawHub;drawHub=function(t,o){e(t,o),B()};const n=drawGhosts;drawGhosts=function(t){n(t),(raceSt==="count"||raceSt==="go")&&B()};const i=paintGhost;paintGhost=function(t,o){i(t,o);try{t&&t.cur&&t.nm&&A(t.nm,t.cur[15],t.cur[16]-34)}catch{}}}catch{}const D=()=>{u.hidden=!L.hidden,u.hidden&&b()};new MutationObserver(D).observe(L,{attributes:!0,attributeFilter:["hidden"]}),D(),window.cambaleioChat={open:M,close:b,send:k}})();
+
+/* ================= CHAT DA SALA ================= */
+(function(){
+const menu=document.getElementById('menu');
+const W=document.createElement('div');W.id='chw';W.hidden=true;
+W.innerHTML='<button id="chb" type="button" aria-label="Chat" title="Chat (T)">💬<i hidden>0</i></button><div id="chf" aria-live="polite"></div>'+
+'<div id="chp" hidden role="dialog" aria-label="Chat da sala"><div class="ch-h"><h4>💬 Chat</h4><small></small><button class="ch-x" type="button" aria-label="Fechar chat">✕</button></div>'+
+'<div id="chl"></div><div class="ch-q"></div>'+
+'<div class="ch-f"><input id="chi" type="text" maxlength="120" placeholder="Diga algo… (Enter envia)" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send" aria-label="Mensagem"><button id="chs" type="button" aria-label="Enviar">➤</button></div></div>';
+document.body.appendChild(W);
+const $=s=>W.querySelector(s);
+const btn=$('#chb'),badge=btn.querySelector('i'),feed=$('#chf'),pan=$('#chp'),list=$('#chl'),inp=$('#chi'),title=pan.querySelector('h4'),cnt=pan.querySelector('small');
+['👋','😂','🔥','👏','😮','GG'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{send(t==='GG'?'GG! 🏆':t);};pan.querySelector('.ch-q').appendChild(b)});
+
+const clean=v=>String(v==null?'':v).replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
+const hue=n=>'hsl('+hueOf(n)+',80%,68%)';
+let unread=0,lastSend=0,lastId=0,myOut=[],known={},lastRoom=null,offNoted=false;
+const BUB={};
+const isOpen=()=>!pan.hidden;
+
+function addMsg(name,text,me,sys){
+  const d=document.createElement('div');d.className='cm'+(me?' me':'')+(sys?' sys':'');
+  if(sys)d.textContent=text;else{const b=document.createElement('b');b.textContent=name;b.style.color=hue(name);const s=document.createElement('span');s.textContent=text;d.append(b,s)}
+  const near=list.scrollHeight-list.scrollTop-list.clientHeight<40;
+  list.appendChild(d);while(list.children.length>60)list.removeChild(list.firstChild);
+  if(near||me)list.scrollTop=list.scrollHeight;
+  if(sys)return;
+  BUB[name]={t:text,at:performance.now(),until:performance.now()+6000,lines:null};
+  if(!isOpen()){
+    const f=document.createElement('div');f.className='cf';const b=document.createElement('b');b.textContent=name;b.style.color=hue(name);f.append(b,document.createTextNode(text));
+    feed.appendChild(f);while(feed.children.length>4)feed.removeChild(feed.firstChild);setTimeout(()=>f.remove(),8100);
+    if(!me){unread++;badge.textContent=unread>9?'9+':unread;badge.hidden=false}
+  }
+}
+function send(raw){
+  const txt=clean(raw);if(!txt)return false;
+  const now=Date.now();
+  if(now-lastSend<700){inp.classList.remove('nope');void inp.offsetWidth;inp.classList.add('nope');return false}
+  lastSend=now;
+  const me=(typeof pname==='string'&&pname)||'Jogador';
+  addMsg(me,txt,true,false);
+  if(typeof RM!=='undefined'&&RM){
+    lastId=Math.max(Date.now(),lastId+1);myOut.push({i:lastId,x:txt});myOut=myOut.slice(-4);pres({ch:myOut});
+  }else if(!offNoted){offNoted=true;addMsg('',' Sem conexão em tempo real: só você vê as mensagens.',false,true)}
+  return true;
+}
+function open(focus){
+  pan.hidden=false;btn.classList.add('on');unread=0;badge.hidden=true;feed.innerHTML='';
+  try{for(const k in keys)keys[k]=0}catch(e){}
+  try{btn.blur();}catch(e){}
+  list.scrollTop=list.scrollHeight;
+  if(focus!==false)setTimeout(()=>{try{inp.focus({preventScroll:true})}catch(e){}},30);
+}
+function close(){pan.hidden=true;btn.classList.remove('on');try{inp.blur()}catch(e){}}
+function doSend(){if(send(inp.value))inp.value=''}
+btn.onclick=()=>isOpen()?close():open();
+pan.querySelector('.ch-x').onclick=close;
+$('#chs').onclick=()=>{doSend();try{inp.focus({preventScroll:true})}catch(e){}};
+
+// o chat captura o teclado enquanto você digita: o jogo não recebe as teclas
+addEventListener('keydown',e=>{
+  if(document.activeElement!==inp)return;
+  e.stopImmediatePropagation();
+  if(e.isComposing)return;
+  if(e.key==='Enter'){e.preventDefault();doSend()}
+  else if(e.key==='Escape'){e.preventDefault();close()}
+},true);
+addEventListener('keyup',e=>{if(document.activeElement===inp)e.stopImmediatePropagation()},true);
+// T abre o chat
+addEventListener('keydown',e=>{
+  if(e.code!=='KeyT'||e.ctrlKey||e.metaKey||e.altKey||W.hidden)return;
+  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'))return;
+  const tut=document.getElementById('tut'),wp=document.getElementById('wp');
+  if((tut&&!tut.hidden)||(wp&&!wp.hidden))return;
+  e.preventDefault();open();
+});
+
+// recebe mensagens dos outros jogadores (a presença de cada um carrega as últimas mensagens)
+setInterval(()=>{
+  if(W.hidden)return;
+  try{
+    if(typeof roomCode!=='undefined'&&roomCode!==lastRoom){
+      if(lastRoom!==null){addMsg('','Você entrou na sala "'+roomCode+'"',false,true);}
+      lastRoom=roomCode;known={};myOut=[];offNoted=false;title.textContent='💬 Sala '+roomCode;
+    }
+    const ps=(typeof RM!=='undefined'&&RM)?peersNow():[];
+    cnt.textContent='👥 '+Math.max(1,ps.length)+(RM?'':' · offline');
+    for(const p of ps){
+      if(p.isMe)continue;
+      const raw=p.presence&&p.presence.ch;
+      const items=Array.isArray(raw)?raw.filter(m=>m&&typeof m.i==='number'&&isFinite(m.i)&&typeof m.x==='string').slice(-4):[];
+      const mx=items.reduce((a,m)=>Math.max(a,m.i),0);
+      if(!(p.peer in known)){known[p.peer]=mx;continue}
+      const nw=items.filter(m=>m.i>known[p.peer]).sort((a,b)=>a.i-b.i);
+      if(nw.length){known[p.peer]=mx;const nm=cleanNm(p.presence.nm);nw.forEach(m=>{const t=clean(m.x);if(t)addMsg(nm,t,false,false)})}
+    }
+  }catch(e){}
+},400);
+
+// balões de fala sobre os personagens
+function wrap(t,max){
+  const ws=t.split(' '),out=[];let cur='';
+  const fit=s=>cx.measureText(s).width<=max;
+  for(let w of ws){
+    while(!fit(w)&&w.length>1){let k=w.length-1;while(k>1&&!fit(w.slice(0,k)))k--;if(cur){out.push(cur);cur=''}out.push(w.slice(0,k));w=w.slice(k)}
+    const tr=cur?cur+' '+w:w;if(fit(tr))cur=tr;else{out.push(cur);cur=w}
+  }
+  if(cur)out.push(cur);
+  if(out.length>3){out.length=3;out[2]=out[2].replace(/.{0,2}$/,'…')}
+  return out;
+}
+function bubble(name,x,y){
+  const b=BUB[name];if(!b)return;
+  const now=performance.now();if(now>b.until){delete BUB[name];return}
+  cx.save();cx.font='bold 13px "Trebuchet MS","Segoe UI",sans-serif';
+  if(!b.lines){b.lines=wrap(b.t,150);b.w=Math.max(...b.lines.map(l=>cx.measureText(l).width))+18}
+  const lh=16,h=b.lines.length*lh+10,w=b.w,a=Math.min(1,(b.until-now)/600),pop=Math.min(1,(now-b.at)/160);
+  cx.globalAlpha=a;cx.translate(x,y);const sc=.6+.4*pop+(pop<1?0:0);cx.scale(sc,sc);
+  cx.lineJoin='round';cx.lineWidth=2.5;cx.strokeStyle='#2a1511';cx.fillStyle='rgba(255,252,244,.97)';
+  cx.beginPath();(cx.roundRect||cx.rect).call(cx,-w/2,-h,w,h,10);cx.fill();cx.stroke();
+  cx.beginPath();cx.moveTo(-6,-1.5);cx.lineTo(0,8);cx.lineTo(6,-1.5);cx.closePath();cx.fill();
+  cx.beginPath();cx.moveTo(-6,-1);cx.lineTo(0,8);cx.lineTo(6,-1);cx.stroke();
+  cx.fillStyle='#fffcf4';cx.fillRect(-5,-3.5,10,4);
+  cx.fillStyle='#2a1511';cx.textAlign='center';cx.textBaseline='middle';
+  b.lines.forEach((l,i)=>cx.fillText(l,0,-h+5+lh/2+i*lh));
+  cx.restore();
+}
+const own=()=>{try{if(R&&typeof pname==='string'&&BUB[pname||'Jogador'])bubble(pname||'Jogador',R.h.position.x,R.h.position.y-34+(lvl<0?prof:0))}catch(e){}};
+try{
+  const _dh=drawHub;drawHub=function(ink,c){_dh(ink,c);own()};
+  const _dg=drawGhosts;drawGhosts=function(ink){_dg(ink);if(raceSt==='count'||raceSt==='go')own()};
+  const _pg=paintGhost;paintGhost=function(g,ink){_pg(g,ink);try{if(g&&g.cur&&g.nm)bubble(g.nm,g.cur[15],g.cur[16]-34)}catch(e){}};
+}catch(e){}
+
+// o chat só aparece depois de entrar (menu fechado)
+const sync=()=>{W.hidden=!menu.hidden;if(W.hidden)close()};
+new MutationObserver(sync).observe(menu,{attributes:true,attributeFilter:['hidden']});sync();
+window.cambaleioChat={open,close,send};
+})();

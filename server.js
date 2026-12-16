@@ -53,8 +53,8 @@ const livres = sala => [...sala.values()].filter(p => p.pres.nm && !p.corrida &&
 
 const PORTAIS = [98, 100];     // Floresta Amazônica e Pântano do Jacaré
 // mapa -> aviso do admin; vale para TODAS as salas.
-// O mapa 2 (Pântano do Jacaré, 100) começa SEMPRE fechado; o admin abre quando quiser.
-const fechados = new Map((process.env.PORTAIS_FECHADOS ?? '100').split(',').map(Number)
+// Os dois portais começam abertos (PORTAIS_FECHADOS fecha algum ao ligar).
+const fechados = new Map((process.env.PORTAIS_FECHADOS ?? '').split(',').map(Number)
   .filter(n => n === 98 || n === 100)
   .map(n => [n, '🔒 Portal ' + (n === 98 ? 'Floresta Amazônica' : 'Pântano do Jacaré') + ' fechado.']));
 const estadoConfig = () => ({ t: 'config', ...config, protegido: carteira.ativa });
@@ -288,7 +288,7 @@ setInterval(() => {
   for (const ws of wss.clients) { if (!ws.vivo) { ws.terminate(); continue; } ws.vivo = false; ws.ping(); }
 }, +process.env.PING_MS || 15000);
 
-setInterval(() => {            // 15 atualizações por segundo, só quando algo muda
+setInterval(() => {            // 30 atualizações por segundo, só quando algo muda
   for (const sala of salas.values()) {
     if (!sala.sujo) continue;
     sala.sujo = false;
@@ -296,6 +296,6 @@ setInterval(() => {            // 15 atualizações por segundo, só quando algo
     for (const p of sala.values())
       enviar(p, { t: 'peers', lista: [...sala.values()].filter(q => !q.invisivel || q === p).map(q => [q.id, q.pres]) });
   }
-}, 66);
+}, 33);
 
 server.listen(PORT, () => console.log('Jogo em http://localhost:' + PORT));
