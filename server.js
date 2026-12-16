@@ -9,11 +9,22 @@ const PORT = process.env.PORT || 3000;
 const GRUPO = 5;               // tamanho de cada corrida
 // ===== configuração global (vale para todas as salas; salva em config.json) =====
 const IDS_LOOKS = ['aventureiro', 'guerreiro', 'cavaleiro', 'moletom', 'ruinas', 'arqueiro', 'monstros', 'noturno'].flatMap(n => [n, n + '-f']);
+const carteira = require('./carteira');
 const ARQ = path.join(__dirname, 'config.json');
-const config = { minimo: 5, recurso: { 98: 'normal', 100: 'normal' }, looks: Object.fromEntries(IDS_LOOKS.map(id => [id, { on: true, tipo: 'lendaria', preco: 100 }])) };
+const TITULOS_PADRAO = [{"id":"estreante","nome":"Estreante","icone":"🌱","tipo":"vitorias","meta":1,"raridade":"comum","desc":"Cruzou a chegada em primeiro pela primeira vez.","on":true},{"id":"veloz","nome":"Pé de Vento","icone":"💨","tipo":"vitorias","meta":5,"raridade":"raro","desc":"Já sabe o caminho do pódio.","on":true},{"id":"campeao","nome":"Campeão","icone":"🏆","tipo":"vitorias","meta":15,"raridade":"epico","desc":"Os rivais já decoraram as suas costas.","on":true},{"id":"lenda","nome":"Lenda da Pista","icone":"👑","tipo":"vitorias","meta":50,"raridade":"lendario","desc":"Ninguém cambaleia tão rápido.","on":true},{"id":"tropecao","nome":"Tropeção","icone":"🤕","tipo":"mortes","meta":10,"raridade":"comum","desc":"Todo mundo cai. Você cai com estilo.","on":true},{"id":"gato","nome":"Sete Vidas","icone":"🐱","tipo":"mortes","meta":50,"raridade":"raro","desc":"Caiu, levantou, caiu de novo.","on":true},{"id":"tombos","nome":"Rei dos Tombos","icone":"💫","tipo":"mortes","meta":150,"raridade":"epico","desc":"O chão já te chama pelo nome.","on":true},{"id":"fenix","nome":"Fênix","icone":"🔥","tipo":"mortes","meta":500,"raridade":"lendario","desc":"Quinhentas quedas e nenhuma desistência.","on":true}];
+// só entra título com todos os campos válidos; o resto é descartado
+function limparTitulos(lista) {
+  const ids = new Set(), txt = (v, n) => typeof v === 'string' ? v.trim().slice(0, n) : '';
+  return lista.slice(0, 20).map(t => t && typeof t === 'object' ? { id: txt(t.id, 24), nome: txt(t.nome, 24), icone: txt(t.icone, 4), tipo: t.tipo, meta: t.meta, raridade: t.raridade, desc: txt(t.desc, 100), on: t.on !== false } : null)
+    .filter(t => t && /^[\w-]+$/.test(t.id) && !ids.has(t.id) && ids.add(t.id) && t.nome && ['vitorias', 'mortes', 'corridas'].includes(t.tipo)
+      && Number.isInteger(t.meta) && t.meta >= 1 && t.meta <= 1000000 && ['comum', 'raro', 'epico', 'lendario'].includes(t.raridade));
+}
+const config = { natal: true, titulos: TITULOS_PADRAO, minimo: 5, recurso: { 98: 'normal', 100: 'normal' }, looks: Object.fromEntries(IDS_LOOKS.map(id => [id, { on: /^(aventureiro|guerreiro|cavaleiro|moletom)/.test(id), tipo: 'lendaria', preco: 100 }])) };
 try { const c = JSON.parse(fs.readFileSync(ARQ, 'utf8'));
   if (c.minimo >= 1 && c.minimo <= 5) config.minimo = c.minimo;
   Object.assign(config.recurso, c.recurso || {});
+  if (typeof c.natal === 'boolean') config.natal = c.natal;
+  if (Array.isArray(c.titulos)) config.titulos = limparTitulos(c.titulos);
   for (const id of IDS_LOOKS) if (c.looks && c.looks[id]) Object.assign(config.looks[id], c.looks[id]);
 } catch (e) {}
 const salvarConfig = () => { try { fs.writeFileSync(ARQ, JSON.stringify(config)); } catch (e) {} };
@@ -46,7 +57,7 @@ const PORTAIS = [98, 100];     // Floresta Amazônica e Pântano do Jacaré
 const fechados = new Map((process.env.PORTAIS_FECHADOS ?? '100').split(',').map(Number)
   .filter(n => n === 98 || n === 100)
   .map(n => [n, '🔒 Portal ' + (n === 98 ? 'Floresta Amazônica' : 'Pântano do Jacaré') + ' fechado.']));
-const estadoConfig = () => ({ t: 'config', ...config });
+const estadoConfig = () => ({ t: 'config', ...config, protegido: carteira.ativa });
 const estadoPortais = () => ({ t: 'portais', fechados: [...fechados.keys()] });
 const paraTodos = msg => { for (const sala of salas.values()) for (const q of sala.values()) enviar(q, msg); };
 
@@ -57,6 +68,7 @@ function largar(sala, quem, mapa) {
   const grupo = i < 0 ? [] : fila.slice(ini, ini + GRUPO);
   if (grupo.length < MIN()) return enviar(quem, { t: 'aviso', msg: 'Ainda não há ' + MIN() + ' jogador(es) livres.' });
   const r = ultimaLargada = Math.max(Date.now(), ultimaLargada + 1);
+  corridas.set(r, { chegadas: 0, jogadores: grupo.length });
   for (const p of grupo) { p.corrida = { r, inicio: Date.now() + CONTAGEM, mapa, mov: mov.novo(Date.now()) }; enviar(p, { t: 'start', r, n: mapa }); }
 }
 
@@ -122,6 +134,9 @@ function admin(sala, p, m) {
       if (['normal', 'lendaria'].includes(c.dados.tipo)) d.tipo = c.dados.tipo;
       if (Number.isInteger(c.dados.preco) && c.dados.preco >= 0 && c.dados.preco <= 99999) d.preco = c.dados.preco;
     }
+    if (typeof c.natal === 'boolean') config.natal = c.natal;
+    if (Array.isArray(c.titulos)) config.titulos = limparTitulos(c.titulos);
+    if (c.titulosPadrao === true) config.titulos = TITULOS_PADRAO;
     salvarConfig(); paraTodos(estadoConfig());
   } else if (m.t === 'portal' && PORTAIS.includes(m.n)) {
     const nomePortal = m.n === 98 ? 'Floresta Amazônica' : 'Pântano do Jacaré';
@@ -134,14 +149,78 @@ function admin(sala, p, m) {
     const r = ultimaLargada = Math.max(Date.now(), ultimaLargada + 1);
     const grupo = livres(sala); if (!grupo.includes(p) && !p.corrida) grupo.push(p);   // o admin sempre entra, até invisível
     if (!grupo.length) return enviar(p, { t: 'aviso', msg: 'Ninguém livre na sala para largar.' });
+    corridas.set(r, { chegadas: 0, jogadores: grupo.length });
     for (const q of grupo) { q.corrida = { r, inicio: Date.now() + CONTAGEM, mapa: m.n, mov: mov.novo(Date.now()) }; enviar(q, { t: 'start', r, n: m.n }); }
   }
+}
+
+// ===== carteira: valores que só o servidor muda =====
+const corridas = new Map();     // número da largada -> { chegadas, jogadores }
+function mandarCarteira(p, ack) {
+  if (!carteira.ativa || !p.cart) return;
+  const token = carteira.selar(p.cart), { id, v, ...d } = p.cart;
+  if (p.pres.nm) conferirPresenca(p);
+  enviar(p, { t: 'carteira', token, d, ack: ack ?? p.ack });
+}
+function conferirPresenca(p) {   // o que os outros veem sai da carteira, não do navegador
+  const c = p.cart, q = p.pres;
+  q.pts = Math.max(0, c.pts); q.neg = c.pts < 0 ? 1 : 0; q.tw = c.w; q.td = c.d;
+  const t = config.titulos.find(x => x.id === q.tl);
+  if (q.tl && (!t || t.on === false || ({ vitorias: c.w, mortes: c.d, corridas: c.r })[t.tipo] < t.meta)) q.tl = '';
+  const sala = [...salas.values()].find(s => s.get(p.id) === p); if (sala) sala.sujo = true;
+}
+// a corrida atual, ou a que acabou há poucos segundos (os últimos ganhos chegam logo depois)
+const corridaDe = p => p.corrida || (p.ultima && Date.now() - p.ultima.saiu < 8000 ? p.ultima : null);
+function ganho(p, m) {
+  if (!carteira.ativa || !p.cart) return;
+  const c = p.cart, k = corridaDe(p), comecou = k && Date.now() >= k.inicio;
+  const pedir = v => Math.max(-100000, Math.min(100000, Math.trunc(Number(v)) || 0));
+  const somar = (campo, valor, teto, usado) => {
+    if (valor < 0) c[campo] = Math.max(0, c[campo] + valor);              // gastar ou perder sempre pode
+    else if (valor > 0 && comecou) {                                     // ganhar só dentro de uma corrida
+      const g = Math.min(valor, teto - (k[usado] || 0));
+      k[usado] = (k[usado] || 0) + g; c[campo] += g;
+    }
+  };
+  somar('coins', pedir(m.moedas), carteira.MAX_MOEDAS, 'moedas');
+  if (k && config.recurso[k.mapa] === 'evento') somar('ev', Math.max(0, pedir(m.evento)), carteira.MAX_EVENTO, 'evento');
+  if (comecou && m.mortes > 0) {                                          // no máximo 1 queda por segundo
+    const n = Math.min(carteira.inteiro(m.mortes, 5), Math.floor((Date.now() - k.inicio) / 1000) - (k.mortes || 0), 200 - (k.mortes || 0));
+    if (n > 0) { k.mortes = (k.mortes || 0) + n; c.d += n; }
+  }
+  if (m.bonus && k && k.chegou && !k.bonus) { k.bonus = true; c.pts++; }
+  if (Number.isInteger(m.n)) p.ack = m.n;
+  mandarCarteira(p);
+}
+function chegada(p) {
+  const k = p.corrida;
+  if (!carteira.ativa || !p.cart || k.chegou) return;
+  k.chegou = true;
+  const g = corridas.get(k.r) || { chegadas: 0, jogadores: 1 }, pos = g.chegadas++;
+  p.cart.r++; p.cart.pts += [3, 2, 1][pos] || 0;
+  if (pos === 0 && g.jogadores >= carteira.VITORIA_MIN) p.cart.w++;
+  mandarCarteira(p);
+}
+function desistiu(p) {          // saiu no meio da corrida: perde pontos (uma vez só)
+  const k = p.corrida, t = k ? Date.now() - k.inicio : 0;
+  if (!carteira.ativa || !p.cart || !k || k.chegou || k.puniu || t > 5 * 60000) return;
+  k.puniu = true; p.cart.pts = Math.max(-9999, p.cart.pts - (t >= 0 ? 2 : 1)); p.cart.x++;
+  mandarCarteira(p);
+}
+function comprar(p, m) {
+  if (!carteira.ativa || !p.cart) return;
+  const look = IDS_LOOKS.includes(m.id) && config.looks[m.id];
+  if (look && look.on && look.tipo === 'lendaria' && !p.cart.donos.includes(m.id)) {
+    if (p.cart.ev < look.preco) enviar(p, { t: 'aviso', msg: 'Moedas de evento insuficientes.' });
+    else { p.cart.ev -= look.preco; p.cart.donos.push(m.id); }
+  }
+  mandarCarteira(p);
 }
 
 function presenca(p, dados) {
   for (const [k, v] of Object.entries(dados)) {
     if (k === 'go' || k === '__proto__') continue;      // só o servidor dá largada
-    if (k === 'r' && !v) p.corrida = null;
+    if (k === 'r' && !v && p.corrida) { p.ultima = { ...p.corrida, saiu: Date.now() }; p.corrida = null; }
     if (k === 'r' && v && (!p.corrida || v !== p.corrida.r)) continue;
     if (k === 'p' && v && p.corrida && Date.now() >= p.corrida.inicio) mov.avancar(p.corrida.mov, v, Date.now());
     if (k === 'fin' && v) {
@@ -151,10 +230,12 @@ function presenca(p, dados) {
         enviar(p, { t: 'aviso', msg: 'Chegada recusada pelo servidor.' }); continue;
       }
       if (!p.pres.fin || p.pres.fin.r !== v.r) p.pres.fin = { r: v.r, t }; // tempo medido aqui
+      chegada(p);
       continue;
     }
     p.pres[k] = v;
   }
+  if (carteira.ativa && p.cart) conferirPresenca(p);
 }
 
 wss.on('connection', (ws, req) => {
@@ -183,8 +264,12 @@ wss.on('connection', (ws, req) => {
       enviar(p, estadoPortais());
       enviar(p, estadoConfig());
       for (const msg of fechados.values()) enviar(p, { t: 'aviso', msg }); // quem entra depois também vê
+      if (carteira.ativa) { p.cart = carteira.abrir(m.carteira, m.antigo, IDS_LOOKS); mandarCarteira(p, 0); }
     } else if (nome && m.t === 'pres' && m.data && typeof m.data === 'object') presenca(p, m.data);
     else if (nome && m.t === 'start') largar(salas.get(nome), p, m.n);
+    else if (nome && m.t === 'ganho') ganho(p, m);
+    else if (nome && m.t === 'saiu') desistiu(p);
+    else if (nome && m.t === 'comprar') comprar(p, m);
     else if (nome && ['login', 'expulsar', 'anunciar', 'forcar', 'portal', 'banir', 'desbanir', 'invisivel', 'cfg'].includes(m.t)) admin(salas.get(nome), p, m);
     else return;
     if (!salas.has(nome)) return;

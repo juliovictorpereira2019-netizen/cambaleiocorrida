@@ -32,9 +32,22 @@ O mapa 2 (Pântano do Jacaré) começa fechado sempre que o servidor liga; abra 
 O servidor acompanha o avanço enviado pelo navegador e recusa a chegada de quem pulou
 o percurso ou andou rápido demais. A física continua no navegador.
 
-## O que o servidor já controla
-Salas, quem larga, a largada e o tempo de chegada enviado aos outros.
+## Proteção contra trapaça (Render > Environment)
+Crie `SEGREDO` com 16 ou mais caracteres aleatórios. Não troque depois: trocar zera o progresso de todos.
+Sem ela a proteção fica desligada e o jogo funciona como antes (valores só no navegador).
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `MAX_MOEDAS_CORRIDA` | 300 | máximo de moedas 🪙 ganhas em uma corrida |
+| `MAX_EVENTO_CORRIDA` | 150 | máximo de moedas de evento 🎟️ em uma corrida |
+| `VITORIA_MIN_JOGADORES` | 2 | jogadores na largada para a vitória contar |
+| `IMPORTAR_ANTIGO` | desligado | `1` aproveita o progresso antigo (com limites). Deixe poucos dias |
+
+## O que o servidor controla
+Salas, largada, tempo de chegada e, com `SEGREDO`: moedas (teto por corrida), moedas de evento,
+compra de roupas, corridas, vitórias, pontos, quedas e uso de títulos.
 
 ## O que ainda NÃO é protegido
-Posição, vidas, moedas e a detecção da chegada ainda vêm do navegador (etapa 3).
-Quem é expulso pode voltar recarregando a página.
+Posição, vidas, coleta das moedas e a detecção da chegada vêm do navegador (só o Pântano confere o percurso).
+O arquivo `versoes.json` impede voltar a uma carteira antiga; no plano gratuito do Render ele se apaga
+quando o servidor reinicia.
