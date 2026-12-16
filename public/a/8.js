@@ -61,16 +61,17 @@
       window.enviarSrv = enviar;
       ws.onmessage = e => {
         const m = JSON.parse(e.data);
-        if (m.t === 'oi') id = m.id;
+        if (m.t === 'oi') { id = m.id; window.FANTASMA = false; }
         if (m.t === 'peers') { lista = m.lista; aoMudar(); }
         if (m.t === 'start') aoLargar(m.r, m.n);
+        if (m.t === 'bot' && window.botSubstitui) window.botSubstitui(m);
         if (m.t === 'aviso') aviso(m.msg);
         if (m.t === 'carteira' && window.CARTEIRA) window.CARTEIRA.receber(m);
         if (m.t === 'fora') { fechou = true; lista = []; if (id) reiniciar(m.motivo); else aviso(texto(m.motivo)); }
         if (m.t === 'config') { window.CFG = m; try { MINP = m.minimo; } catch (e) {} try { hudEv(); } catch (e) {} if (ehAdmin && caixa) painel(); }
         if (m.t === 'portais') { fechados = m.fechados; aplicarPortais(); if (ehAdmin && caixa) painel(); }
         if (m.t === 'admin') { ehAdmin = true; painel(); }
-        if (m.t === 'estado') { srv = m; if (ehAdmin && caixa) painel(); }
+        if (m.t === 'estado') { window.FANTASMA = !!m.invisivel; srv = m; if (ehAdmin && caixa) painel(); }
       };
       ws.onclose = e => {
         lista = []; ehAdmin = false; fechar();
@@ -87,6 +88,7 @@
       onPeers: f => { aoMudar = f; return () => { aoMudar = () => {}; }; },
       onStart: f => { aoLargar = f; },
       start: n => enviar({ t: 'start', n }),
+      fila: n => enviar({ t: 'fila', n }),
       leave: async () => { fechou = true; ws.close(); }
     };
   } };
@@ -156,7 +158,7 @@
       const outros = atual.outros(), natal = (window.CFG || {}).natal !== false;
       const num = (n, t) => no('div', { className: 'num' }, no('b', { textContent: n }), t);
       m.append(no('h4', { textContent: 'Agora na sua sala' }), no('div', { className: 'nums' },
-        num(outros.length + 1, 'jogadores'), num(outros.filter(([, s]) => s.r).length, 'em corrida'), num(srv.banidos.length, 'banidos'),
+        num(outros.length + (srv.invisivel ? 0 : 1), 'jogadores'), num(outros.filter(([, s]) => s.r).length, 'em corrida'), num(srv.banidos.length, 'banidos'),
         num(2 - [98, 100].filter(k => fechados.includes(k)).length, 'portais abertos'), num(listaTit().filter(t => t.on !== false).length, 'títulos ativos'), num((window.CFG || {}).minimo || 5, 'mínimo p/ largar')));
       const prot = !!(window.CFG || {}).protegido;
       m.append(no('h4', { textContent: 'Proteção contra trapaça' }), cartao('Moedas, vitórias e títulos', prot ? 'calculados e assinados pelo servidor' : 'crie a variável SEGREDO (16+ caracteres) no Render',

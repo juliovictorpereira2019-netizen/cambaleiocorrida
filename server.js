@@ -53,13 +53,30 @@ const livres = sala => [...sala.values()].filter(p => p.pres.nm && !p.corrida &&
 
 const PORTAIS = [98, 100];     // Floresta Amazônica e Pântano do Jacaré
 // mapa -> aviso do admin; vale para TODAS as salas.
-// Os dois portais começam abertos (PORTAIS_FECHADOS fecha algum ao ligar).
-const fechados = new Map((process.env.PORTAIS_FECHADOS ?? '').split(',').map(Number)
+// A Floresta Amazônica (98) começa fechada; o admin abre. PORTAIS_FECHADOS muda esse padrão.
+const fechados = new Map((process.env.PORTAIS_FECHADOS ?? '98').split(',').map(Number)
   .filter(n => n === 98 || n === 100)
   .map(n => [n, '🔒 Portal ' + (n === 98 ? 'Floresta Amazônica' : 'Pântano do Jacaré') + ' fechado.']));
 const estadoConfig = () => ({ t: 'config', ...config, protegido: carteira.ativa });
 const estadoPortais = () => ({ t: 'portais', fechados: [...fechados.keys()] });
 const paraTodos = msg => { for (const sala of salas.values()) for (const q of sala.values()) enviar(q, msg); };
+
+// Revezamento: só um dos dois portais fica aberto, e eles trocam a cada RODIZIO_MIN minutos (0 desliga).
+// Segue o relógio, então reiniciar o servidor não zera a vez. O que o admin mudar vale até a próxima troca.
+const RODIZIO_MS = Number(process.env.RODIZIO_MIN ?? 60) * 60000;
+let vez = null;
+function rodizio() {
+  const agora = Math.floor(Date.now() / RODIZIO_MS);
+  if (agora === vez) return;
+  vez = agora;
+  const [aberto, fechado] = agora % 2 ? [98, 100] : [100, 98];
+  const nomeDe = n => n === 98 ? 'Floresta Amazônica' : 'Pântano do Jacaré';
+  fechados.clear();
+  fechados.set(fechado, '🔒 Portal ' + nomeDe(fechado) + ' fechado. Agora é a vez de: ' + nomeDe(aberto) + '.');
+  paraTodos(estadoPortais());
+  paraTodos({ t: 'aviso', msg: fechados.get(fechado) });
+}
+if (RODIZIO_MS > 0) { rodizio(); setInterval(rodizio, 1000).unref(); }
 
 function largar(sala, quem, mapa) {
   if (!MAPAS.includes(mapa) || quem.corrida) return;
@@ -70,6 +87,32 @@ function largar(sala, quem, mapa) {
   const r = ultimaLargada = Math.max(Date.now(), ultimaLargada + 1);
   corridas.set(r, { chegadas: 0, jogadores: grupo.length });
   for (const p of grupo) { p.corrida = { r, inicio: Date.now() + CONTAGEM, mapa, mov: mov.novo(Date.now()) }; enviar(p, { t: 'start', r, n: mapa }); }
+}
+
+// ===== fila do multiplayer: só entra no mapa quem clicou em Multiplayer =====
+let seqFila = 0;
+function entrarFila(sala, p, mapa) {
+  if (mapa === null) { p.fila = null; return; }
+  if (!MAPAS.includes(mapa) || p.corrida) return;
+  if (fechados.has(mapa)) return enviar(p, { t: 'aviso', msg: '🔒 Este portal está fechado.' });
+  p.fila = { n: mapa, em: p.fila ? p.fila.em : ++seqFila };
+  const fila = livres(sala).filter(q => q.fila && !fechados.has(q.fila.n)).sort((a, b) => a.fila.em - b.fila.em);
+  if (fila.length < MIN()) {
+    for (const q of fila) enviar(q, { t: 'aviso', msg: '⏳ Aguardando jogadores: ' + fila.length + '/' + MIN() });
+    return;
+  }
+  const grupo = fila.slice(0, Math.max(GRUPO, MIN())), n = fila[0].fila.n;
+  const r = ultimaLargada = Math.max(Date.now(), ultimaLargada + 1);
+  corridas.set(r, { chegadas: 0, jogadores: grupo.length });
+  for (const q of grupo) { q.fila = null; q.corrida = { r, inicio: Date.now() + CONTAGEM, mapa: n, mov: mov.novo(Date.now()) }; enviar(q, { t: 'start', r, n }); }
+}
+// quem sai antes de chegar é trocado por um bot na tela dos outros
+function substituir(sala, p) {
+  const k = p.corrida;
+  if (!k || p.subst === k.r || (p.pres.fin && p.pres.fin.r === k.r)) return;
+  p.subst = k.r;
+  for (const q of sala.values()) if (q !== p && q.corrida && q.corrida.r === k.r)
+    enviar(q, { t: 'bot', r: k.r, id: p.id, nm: p.pres.nm, o: p.pres.o, x: Array.isArray(p.pres.p) ? p.pres.p[1] : null });
 }
 
 // ===== banimento (memória do servidor; vale para todas as salas) =====
@@ -149,7 +192,7 @@ function admin(sala, p, m) {
     const r = ultimaLargada = Math.max(Date.now(), ultimaLargada + 1);
     const grupo = livres(sala); if (!grupo.includes(p) && !p.corrida) grupo.push(p);   // o admin sempre entra, até invisível
     if (!grupo.length) return enviar(p, { t: 'aviso', msg: 'Ninguém livre na sala para largar.' });
-    corridas.set(r, { chegadas: 0, jogadores: grupo.length });
+    corridas.set(r, { chegadas: 0, jogadores: grupo.filter(q => !q.invisivel).length });
     for (const q of grupo) { q.corrida = { r, inicio: Date.now() + CONTAGEM, mapa: m.n, mov: mov.novo(Date.now()) }; enviar(q, { t: 'start', r, n: m.n }); }
   }
 }
@@ -258,14 +301,18 @@ wss.on('connection', (ws, req) => {
       if (p.pagina) for (const s of salas.values()) for (const q of s.values())
         if (q.pagina === p.pagina) { s.delete(q.id); s.sujo = true; q.fora = true; q.ws.terminate(); }
       const sala = salas.get(m.room) || new Map();
-      if (sala.size >= MAX_SALA) return ws.close();
+      if ([...sala.values()].filter(q => !q.invisivel).length >= MAX_SALA) return ws.close();   // admin invisível não ocupa vaga
       nome = m.room; salas.set(nome, sala.set(p.id, p));
       enviar(p, { t: 'oi', id: p.id });
       enviar(p, estadoPortais());
       enviar(p, estadoConfig());
       for (const msg of fechados.values()) enviar(p, { t: 'aviso', msg }); // quem entra depois também vê
       if (carteira.ativa) { p.cart = carteira.abrir(m.carteira, m.antigo, IDS_LOOKS); mandarCarteira(p, 0); }
-    } else if (nome && m.t === 'pres' && m.data && typeof m.data === 'object') presenca(p, m.data);
+    } else if (nome && m.t === 'pres' && m.data && typeof m.data === 'object') {
+      if (m.data.r === 0) { p.fila = null; substituir(salas.get(nome), p); }
+      presenca(p, m.data);
+    }
+    else if (nome && m.t === 'fila') entrarFila(salas.get(nome), p, m.n);
     else if (nome && m.t === 'start') largar(salas.get(nome), p, m.n);
     else if (nome && m.t === 'ganho') ganho(p, m);
     else if (nome && m.t === 'saiu') desistiu(p);
@@ -278,6 +325,7 @@ wss.on('connection', (ws, req) => {
   ws.on('close', () => {
     const sala = salas.get(nome);
     if (!sala) return;
+    substituir(sala, p);
     sala.delete(p.id); sala.sujo = true;
     if (!sala.size) salas.delete(nome);
   });

@@ -1,5 +1,6 @@
 // teste: 5 jogadores entram, largada e chegada passam pelo servidor
 process.env.PORT = 3999;
+process.env.RODIZIO_MIN = 0;
 process.env.PORTAIS_FECHADOS = '';   // os testes começam com tudo aberto
 process.env.ADMIN_PASSWORD = 'senha-so-de-teste';
 const WebSocket = require('ws'); require('./server.js');
