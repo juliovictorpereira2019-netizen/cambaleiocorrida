@@ -504,7 +504,27 @@ const desenha=()=>{const hoje=new Date(Date.now()-3*3600000).toISOString().slice
  P.innerHTML='<div><b>📋 Missões de hoje</b>'+(ativa?M.map((m,i)=>`<p>${n[i]>=m[1]?'✅':'⬜'} ${m[0]}<br><small>${n[i]}/${m[1]} · 🪙 ${m[2]}</small></p>`).join('')+'<small>Complete as três e ganhe mais 🪙 50. Só valem corridas do multiplayer.</small>':'<p>As missões aparecem quando o servidor confirmar sua carteira.</p>')+'<button type="button">Fechar</button></div>';
  P.querySelector('button').onclick=()=>{P.hidden=true}};
 bt.onclick=()=>{desenha();P.hidden=false};
-window.missoesCarteira=d=>{ativa=true;md=d&&d.md;if(!P.hidden)desenha()};
+/* HUD fixo das missões (mesmo visual do HUD principal) */
+const hcss=document.createElement('style');hcss.textContent=`#hud #hms{grid-column:1/-1;margin-top:7px;box-sizing:border-box;min-width:168px;padding:6px 10px 7px;background:var(--hbg);color:#fff;border:1.5px solid rgba(217,168,60,.75);border-radius:9px;box-shadow:0 3px 8px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);font-size:12px;font-weight:700;line-height:1.15;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#hud #hms[hidden]{display:none}
+#hms .mh{display:flex;justify-content:space-between;gap:10px;color:#ffe9b0;letter-spacing:.4px;margin-bottom:4px}
+#hms .mr{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center;margin-top:4px;font-variant-numeric:tabular-nums}
+#hms .mr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hms .mr i{font-style:normal;color:#ffe9b0}
+#hms .mr s{grid-column:1/-1;display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
+#hms .mr s u{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#ffd23f,#ff9a1f);transition:width .4s}
+#hms .mr.ok span{color:#9dffb0}#hms .mr.ok i{color:#9dffb0}
+@media (pointer:coarse){#hud #hms{min-width:150px;font-size:11px;padding:5px 8px 6px}}`;document.head.appendChild(hcss);
+const hms=document.createElement('div');hms.id='hms';hms.hidden=true;hms.title='Missões diárias';
+(document.getElementById('hud')||document.body).appendChild(hms);
+const MC=[['Termine 3 corridas',3,20],['Top 3 duas vezes',2,40],['Vença com 3+ jogadores',1,80]];
+const hudMis=()=>{if(!ativa){hms.hidden=true;return}
+ const hoje=new Date(Date.now()-3*3600000).toISOString().slice(0,10),n=md&&md.dia===hoje?md.n:[0,0,0],tudo=MC.every((m,i)=>n[i]>=m[1]);
+ hms.innerHTML='<div class="mh"><span>📋 MISSÕES</span><span>'+(tudo?'🎁 +50 🪙':MC.filter((m,i)=>n[i]>=m[1]).length+'/3')+'</span></div>'+MC.map((m,i)=>{const v=Math.min(n[i]||0,m[1]);return `<div class="mr${v>=m[1]?' ok':''}"><span>${v>=m[1]?'✅':'⬜'} ${m[0]}</span><i>${v}/${m[1]}</i><s><u style="width:${v/m[1]*100}%"></u></s></div>`}).join('');
+ hms.hidden=false};
+hms.onclick=()=>{desenha();P.hidden=false};
+setInterval(()=>{if(ativa)hudMis()},60000);
+window.missoesCarteira=d=>{ativa=true;md=d&&d.md;hudMis();if(!P.hidden)desenha()};
 setInterval(()=>{let lob=false;try{lob=raceSt==='wait'&&lvl<0&&document.getElementById('menu').hidden&&!document.getElementById('cp')}catch(e){}bt.hidden=!lob},400);
 })();
 

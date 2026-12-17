@@ -9,6 +9,9 @@ const PORT = process.env.PORT || 3000;
 const GRUPO = 5;               // tamanho de cada corrida
 // ===== configuração global (vale para todas as salas; salva em config.json) =====
 const IDS_LOOKS = ['aventureiro', 'guerreiro', 'cavaleiro', 'moletom', 'ruinas', 'arqueiro', 'monstros', 'noturno', 'viking', 'jacare', 'onca', 'rena'].flatMap(n => [n, n + '-f']);
+// montarias (só visuais): compradas com moedas de evento; o preço pode ser mudado em config.json
+const PRECOS_MONTARIA = { 'montaria-formiga-fogo': 200, 'montaria-formiga-azul': 200, 'montaria-urso': 250, 'montaria-pastor': 250, 'montaria-asno': 250, 'montaria-rinoceronte': 300, 'montaria-cavalo-batalha': 350, 'montaria-alpaca': 300, 'montaria-tigre': 400, 'montaria-alce': 300, 'montaria-disco': 150, 'montaria-nuvem': 200, 'montaria-tapete': 300 };
+const IDS_MONTARIAS = Object.keys(PRECOS_MONTARIA);
 const missoes = require('./missoes');
 const fama = require('./fama');
 const carteira = require('./carteira');
@@ -21,13 +24,14 @@ function limparTitulos(lista) {
     .filter(t => t && /^[\w-]+$/.test(t.id) && !ids.has(t.id) && ids.add(t.id) && t.nome && ['vitorias', 'mortes', 'corridas'].includes(t.tipo)
       && Number.isInteger(t.meta) && t.meta >= 1 && t.meta <= 1000000 && ['comum', 'raro', 'epico', 'lendario'].includes(t.raridade));
 }
-const config = { natal: true, titulos: TITULOS_PADRAO, minimo: 5, recurso: { 98: 'normal', 100: 'normal' }, looks: Object.fromEntries(IDS_LOOKS.map(id => [id, { on: /^(aventureiro|guerreiro|cavaleiro|moletom|viking|jacare|onca|rena)/.test(id), tipo: 'lendaria', preco: 100 }])) };
+const config = { natal: true, titulos: TITULOS_PADRAO, minimo: 5, recurso: { 98: 'normal', 100: 'normal' }, montarias: Object.fromEntries(IDS_MONTARIAS.map(id => [id, { on: true, preco: PRECOS_MONTARIA[id] }])), looks: Object.fromEntries(IDS_LOOKS.map(id => [id, { on: /^(aventureiro|guerreiro|cavaleiro|moletom|viking|jacare|onca|rena)/.test(id), tipo: 'lendaria', preco: 100 }])) };
 try { const c = JSON.parse(fs.readFileSync(ARQ, 'utf8'));
   if (c.minimo >= 1 && c.minimo <= 5) config.minimo = c.minimo;
   Object.assign(config.recurso, c.recurso || {});
   if (typeof c.natal === 'boolean') config.natal = c.natal;
   if (Array.isArray(c.titulos)) config.titulos = limparTitulos(c.titulos);
   for (const id of IDS_LOOKS) if (c.looks && c.looks[id]) Object.assign(config.looks[id], c.looks[id]);
+  for (const id of IDS_MONTARIAS) { const m = c.montarias && c.montarias[id]; if (m && typeof m.on === 'boolean') config.montarias[id].on = m.on; if (m && Number.isInteger(m.preco) && m.preco >= 0 && m.preco <= 99999) config.montarias[id].preco = m.preco; }
 } catch (e) {}
 const salvarConfig = () => { try { fs.writeFileSync(ARQ, JSON.stringify(config)); } catch (e) {} };
 const MIN = () => config.minimo;
@@ -302,12 +306,21 @@ function comprar(p, m) {
     if (p.cart.ev < look.preco) enviar(p, { t: 'aviso', msg: 'Moedas de evento insuficientes.' });
     else { p.cart.ev -= look.preco; p.cart.donos.push(m.id); }
   }
+  const mont = IDS_MONTARIAS.includes(m.id) && config.montarias[m.id];
+  if (mont && mont.on && !p.cart.donos.includes(m.id)) {
+    if (p.cart.ev < mont.preco) enviar(p, { t: 'aviso', msg: 'Moedas de evento insuficientes.' });
+    else { p.cart.ev -= mont.preco; p.cart.donos.push(m.id); }
+  }
   mandarCarteira(p);
 }
 
 function presenca(p, dados) {
   for (const [k, v] of Object.entries(dados)) {
     if (k === 'go' || k === '__proto__') continue;      // só o servidor dá largada
+    if (k === 'mt') {                                  // montaria: só quem comprou aparece com ela
+      p.pres.mt = (IDS_MONTARIAS.includes(v) && (!carteira.ativa || (p.cart && p.cart.donos.includes(v)))) ? v : '';
+      continue;
+    }
     if (k === 'r' && !v && p.corrida) { p.ultima = { ...p.corrida, saiu: Date.now() }; p.corrida = null; }
     if (k === 'r' && v && (!p.corrida || v !== p.corrida.r)) continue;
     if (k === 'p' && v && p.corrida && Date.now() >= p.corrida.inicio) mov.avancar(p.corrida.mov, v, Date.now());
@@ -352,7 +365,7 @@ wss.on('connection', (ws, req) => {
       enviar(p, estadoPortais());
       enviar(p, estadoConfig());
       for (const msg of fechados.values()) enviar(p, { t: 'aviso', msg }); // quem entra depois também vê
-      if (carteira.ativa) { p.cart = carteira.abrir(m.carteira, m.antigo, IDS_LOOKS); mandarCarteira(p, 0); }
+      if (carteira.ativa) { p.cart = carteira.abrir(m.carteira, m.antigo, IDS_LOOKS.concat(IDS_MONTARIAS)); mandarCarteira(p, 0); }
     } else if (nome && m.t === 'pres' && m.data && typeof m.data === 'object') {
       if (m.data.r === 0) { sairFila(salas.get(nome), p); substituir(salas.get(nome), p); }
       contarKill(salas.get(nome), p, m.data.atk);
