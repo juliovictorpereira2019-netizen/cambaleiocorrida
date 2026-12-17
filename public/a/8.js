@@ -646,5 +646,5 @@ setInterval(()=>{try{const m=document.getElementById('menu'),c=document.getEleme
 const svg=d=>'<svg viewBox="0 0 48 48" width="44" height="44" style="pointer-events:none;display:block;margin:auto;flex:none" stroke="#2a1511" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">'+d+'</svg>';
 const mao='<path fill="#ffcf9e" d="M14 27V13a3 3 0 0 1 6 0v9V9a3 3 0 0 1 6 0v13V11a3 3 0 0 1 6 0v12v-7a3 3 0 0 1 6 0v14c0 8-5 14-13 14-6 0-9-3-12-8l-6-9c-2-3 2-6 4-4z"/><path fill="#ffd23f" d="M17 40h17v5H17z"/>';
 const balad='<path fill="none" stroke-width="9" d="M24 44V30M12 12q0 17 12 18q12-1 12-18"/><path fill="none" stroke="#c98a4b" stroke-width="4.5" d="M24 44V30M12 12q0 17 12 18q12-1 12-18"/><path fill="none" stroke="#e0334c" stroke-width="3" d="M12 12L22 21M36 12L26 21"/><ellipse fill="#b9c0cc" cx="24" cy="20" rx="6.5" ry="5"/>';
-for(const [id,d] of [['bg',mao],['bp',balad]]){const b=document.getElementById(id);if(b){b.style.padding="0";b.innerHTML=svg(d)}}
+for(const [id,d] of [['bg',mao],['bf',balad]]){const b=document.getElementById(id);if(b){b.style.padding="0";b.innerHTML=svg(d)}}
 })();
