@@ -513,7 +513,8 @@ const css=document.createElement('style');css.textContent=`
 .fm-pos{position:absolute;top:8px;left:0;right:0;text-align:center;z-index:2;font-size:40px;font-weight:900;font-style:italic;color:#ffe08a;-webkit-text-stroke:2px #5a2a08;paint-order:stroke fill;text-shadow:0 3px 0 #5a2a08,0 0 16px #ffb02e88}
 .fm-pos.p1{color:#fff2a8}.fm-pos.p2{color:#e6ecf8}.fm-pos.p3{color:#f0b184}
 .fm-chao{position:absolute;left:0;right:0;bottom:0;height:17%;background:linear-gradient(#6a1220,#2a050b);border-top:3px solid #d9b45a}
-.fm-palco canvas{position:relative;z-index:1;height:84%;max-width:100%;object-fit:contain;object-position:bottom;margin-bottom:6%;animation:fmsobe .4s ease-out both}
+.fm-passarela{position:absolute;left:14%;right:14%;bottom:0;height:34%;background:linear-gradient(#e8b64a,#fff0b8);clip-path:polygon(37% 0,63% 0,100% 100%,0 100%);opacity:.75}
+.fm-palco canvas{transform-origin:50% 100%;position:relative;z-index:1;height:84%;max-width:100%;object-fit:contain;object-position:bottom;margin-bottom:6%;animation:fmsobe .4s ease-out both}
 @keyframes fmsobe{from{opacity:0;transform:translateY(18px)}}
 @media(prefers-reduced-motion:reduce){.fm-palco canvas{animation:none}}
 .fm-placa{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:2px solid #d9b45a;border-radius:8px;background:#0d1120;font-size:14px}
@@ -541,7 +542,7 @@ const css=document.createElement('style');css.textContent=`
 document.head.appendChild(css);
 const B=document.createElement('button');B.id='fmb';B.type='button';B.textContent='🚪 Entrar no Hall da Fama';B.hidden=true;
 const F=document.createElement('div');F.id='fm';F.hidden=true;
-F.innerHTML='<div class="fm-j"><div class="fm-esq"><div class="fm-palco"><div class="fm-pos"></div><div class="fm-chao"></div><canvas width="220" height="260"></canvas></div><div class="fm-placa"><b class="fm-nm"></b><span class="fm-pt"></span></div></div>'
+F.innerHTML='<div class="fm-j"><div class="fm-esq"><div class="fm-palco"><div class="fm-pos"></div><div class="fm-chao"></div><div class="fm-passarela"></div><canvas width="220" height="260"></canvas></div><div class="fm-placa"><b class="fm-nm"></b><span class="fm-pt"></span></div></div>'
 +'<div class="fm-dir"><div class="fm-top"><h2>Hall da Fama</h2><button type="button" data-k="pts">Pontos</button><button type="button" data-k="w" class="on">Vitórias</button><button type="button" data-k="k">Kills</button><button type="button" class="fm-x" aria-label="Sair">✕</button></div>'
 +'<div class="fm-l"></div><div class="fm-pg"><span class="fm-up"></span><div><button type="button" class="fm-ant" aria-label="Página anterior">◀</button><span class="fm-n"></span><button type="button" class="fm-prox" aria-label="Próxima página">▶</button></div></div>'
 +'<div class="fm-meu"><b>Meu ranking</b><span>Posição<i class="fm-mr">—</i></span><span class="fm-ml">Vitórias<i class="fm-mv">—</i></span></div></div></div>';
@@ -550,13 +551,44 @@ const $=q=>F.querySelector(q),PP=8,NOME={pts:'Pontos',w:'Vitórias',k:'Kills'};
 let L=[],V=[],por='w',sel=-1,pag=0,hora='';
 const un=(j,c)=>{const n=j[c]||0;return c==='pts'?n+' pts':c==='w'?n+(n===1?' vitória':' vitórias'):n+(n===1?' kill':' kills')};
 const inicio=()=>{const e=V.findIndex(j=>j.eu);sel=e>=0?e:(V.length?0:-1);pag=Math.max(0,Math.floor(sel/PP))};
-const palco=()=>{const j=V[sel],cv=$('.fm-palco canvas'),p=$('.fm-pos');
+// desfile do top 3: entra andando do fundo do palco e comemora de frente
+let anim=0,desfile='';
+const buf=document.createElement('canvas');buf.width=220;buf.height=260;
+const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const parar=()=>{cancelAnimationFrame(anim);anim=0;$('.fm-palco canvas').style.transform=''};
+const quadro=(cv,o,lugar,t)=>{
+ const ENTRA=1.7,g=cv.getContext('2d');let ps,tf,passo=0;
+ if(t<ENTRA){const u=t/ENTRA,e=u*u*(3-2*u),w=Math.sin(t*11);passo=w; // andando: perto = maior e mais baixo
+  ps={l:[58+w*6,166-w*14],r:[162+w*6,166+w*14],m:'feliz'};
+  tf='translate('+(w*2.5*(1-e*.4))+'%,'+(-17*(1-e))+'%) scale('+(.34+.66*e)+') rotate('+(w*3)+'deg)';
+  cv.style.opacity=Math.min(1,.25+t*2.5)}
+ else{const q=t-ENTRA;cv.style.opacity=1;
+  if(lugar===0){const h=Math.abs(Math.sin(q*4.5));ps={l:[34,96-h*36],r:[186,96-h*36],m:'feliz'};tf='translateY('+(-h*7)+'%) scale('+(1.04-h*.04)+','+(.96+h*.04)+')'}
+  else if(lugar===1){const w=Math.sin(q*6);ps={l:[36,128-w*44],r:[184,128+w*44],m:'feliz'};tf='translateX('+(w*3)+'%) rotate('+(w*6)+'deg)'}
+  else{const w=Math.sin(q*11);ps={l:[55,168],r:[182+w*16,82],m:'feliz'};tf='translateY('+(-Math.abs(Math.sin(q*4))*3)+'%)'}}
+ drawAv(buf,o,ps);g.clearRect(0,0,220,260);
+ // levanta um pé de cada vez; saia e vestido cortam mais embaixo para não partir o pano
+ const c=o.len==='vestido'||o.len==='saia'||(o.gender==='feminino'&&o.len==='bermuda')?212:182,h=260-c;
+ g.drawImage(buf,0,c,110,h,0,c-Math.max(0,passo)*9,110,h);g.drawImage(buf,110,c,110,h,110,c-Math.max(0,-passo)*9,110,h);
+ g.drawImage(buf,0,0,220,c,0,0,220,c);
+ cv.style.transform=tf};
+const palco=(fim)=>{const j=V[sel],cv=$('.fm-palco canvas'),p=$('.fm-pos');parar();
  p.textContent=j?(sel+1)+'º':'';p.className='fm-pos'+(j&&sel<3?' p'+(sel+1):'');
  $('.fm-nm').textContent=j?j.nm+(j.eu?' (você)':''):'Ninguém no Hall ainda';$('.fm-pt').textContent=j?un(j,por):'';
- cv.getContext('2d').clearRect(0,0,220,260);cv.style.visibility=j?'':'hidden';cv.style.animation='none';void cv.offsetWidth;cv.style.animation='';
- if(j)try{drawAv(cv,cleanOutfit(j.o))}catch(e){}};
+ cv.getContext('2d').clearRect(0,0,220,260);cv.style.visibility=j?'':'hidden';cv.style.opacity=1;cv.style.animation='none';
+ if(!j)return;
+ let o;try{o=cleanOutfit(j.o)}catch(e){return}
+ if(sel>2||calmo){void cv.offsetWidth;cv.style.animation='';try{drawAv(cv,o)}catch(e){}if(fim)fim();return}
+ const lugar=sel,ini=performance.now();
+ const passo=agora=>{if(F.hidden)return;const t=Math.max(0,(agora-ini)/1000);
+  if(fim&&t>3.1){fim();return}
+  try{quadro(cv,o,lugar,t)}catch(e){return}
+  anim=requestAnimationFrame(passo)};
+ passo(ini)};
+// entram o 3º, o 2º e por último o 1º, que fica comemorando
+const desfilar=i=>{sel=i;pag=0;tabela(false);palco(i>0?()=>desfilar(i-1):null)};
 const linha=(cls,c,html)=>{const r=document.createElement('div');r.className='fm-r '+cls;c.forEach((t,i)=>{const s=document.createElement('span');if(i===0&&html)s.appendChild(t);else s.textContent=t;r.appendChild(s)});return r};
-const tabela=(refaz)=>{if(refaz!==false){V=[...L].sort((a,b)=>(b[por]||0)-(a[por]||0)||(b.pts||0)-(a.pts||0)||(b.w||0)-(a.w||0)||(b.k||0)-(a.k||0));inicio()}
+const tabela=(refaz)=>{if(refaz!==false){V=[...L].sort((a,b)=>(b[por]||0)-(a[por]||0)||(b.pts||0)-(a.pts||0)||(b.w||0)-(a.w||0)||(b.k||0)-(a.k||0));const no=anim&&sel;inicio();if(anim){sel=no;pag=0}}
  const t=$('.fm-l'),np=Math.max(1,Math.ceil(Math.min(V.length,PP*50)/PP));pag=Math.min(Math.max(pag,0),np-1);t.textContent='';
  t.appendChild(linha('h',['Pos','Nome',NOME[por]]));
  V.slice(pag*PP,pag*PP+PP).forEach((j,k)=>{const i=pag*PP+k;let c=(i+1)+'º',h=false;
@@ -566,14 +598,17 @@ const tabela=(refaz)=>{if(refaz!==false){V=[...L].sort((a,b)=>(b[por]||0)-(a[por
  $('.fm-n').textContent=pag+1+'/'+np;$('.fm-ant').disabled=pag<=0;$('.fm-prox').disabled=pag>=np-1;
  $('.fm-up').textContent=hora?'Última atualização '+hora:'';
  const e=V.findIndex(j=>j.eu);$('.fm-mr').textContent=e>=0?(e+1)+'º':'—';$('.fm-ml').firstChild.textContent=NOME[por]+' ';$('.fm-mv').textContent=e>=0?(V[e][por]||0):'—';
- if(refaz!==false)palco()};
+ if(refaz!==false){const chave=por+'|'+V.slice(0,3).map(j=>j.nm).join('|');
+  if(F.hidden)return;
+  if(V.length&&chave!==desfile){desfile=chave;desfilar(Math.min(3,V.length)-1)}
+  else if(!anim)palco()}};
 window.famaLista=l=>{L=l||[];const d=new Date();hora=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');tabela()};
 F.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{por=b.dataset.k;F.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b));tabela()});
 $('.fm-ant').onclick=()=>{pag--;tabela(false)};$('.fm-prox').onclick=()=>{pag++;tabela(false)};
-window.abrirFama=()=>{F.hidden=false;try{SFX.fama(true)}catch(e){}tabela();window.pedirFama&&window.pedirFama()};
-B.onclick=window.abrirFama;$('.fm-x').onclick=()=>{F.hidden=true;try{SFX.fama(false)}catch(e){}};
+window.abrirFama=()=>{F.hidden=false;desfile='';parar();try{SFX.fama(true)}catch(e){}tabela();window.pedirFama&&window.pedirFama()};
+B.onclick=window.abrirFama;$('.fm-x').onclick=()=>{F.hidden=true;parar();try{SFX.fama(false)}catch(e){}};
 // mesma regra e mesmo ritmo do botão dos portais
-const perto=()=>{try{return raceSt==='wait'&&lvl<0&&!paused&&!connecting&&st==='play'&&document.getElementById('menu').hidden&&!document.getElementById('cp')&&Math.abs(R.t.position.x-PODX)<130}catch(e){return false}};
+const perto=()=>{try{return raceSt==='wait'&&lvl<0&&!paused&&!connecting&&st==='play'&&document.getElementById('menu').hidden&&!document.getElementById('cp')&&prof<60&&Math.abs(R.t.position.x-PODX)<130}catch(e){return false}};
 setInterval(()=>{const esconde=!F.hidden||!perto();if(B.hidden!==esconde)B.hidden=esconde},60);
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!F.hidden)$('.fm-x').click();else if((e.code==='Enter'||e.code==='NumpadEnter')&&F.hidden&&perto()){e.preventDefault();window.abrirFama()}});
 })();

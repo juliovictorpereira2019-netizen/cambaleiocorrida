@@ -1054,6 +1054,7 @@ function draw(){
  try{drawKgFront(ink)}catch(e){}
  try{drawSling(ink)}catch(e){}
  drawScarf(ink);drawJet(ink);drawFx(ink);cx.globalAlpha=1;cx.restore();
+ ghostsFrente.forEach(g=>paintGhost(g,ink));
  Composite.allBodies(world).forEach(b=>{if(b.label!=='wt'&&b.label!=='lava')return;const x=b.bounds.min.x,y=b.bounds.min.y,w=b.bounds.max.x-x,hh=b.bounds.max.y-y,lv=b.label==='lava';
   if(b.plugin&&b.plugin.sub){cx.fillStyle='rgba(20,90,150,.75)';cx.fillRect(x,y,w,hh);return}
   const gr=cx.createLinearGradient(0,y,0,y+hh);gr.addColorStop(0,lv?'rgba(255,170,40,.95)':'rgba(70,170,220,.55)');gr.addColorStop(1,lv?'rgba(220,50,20,.95)':'rgba(20,90,150,.75)');cx.fillStyle=gr;cx.fillRect(x,y,w,hh);
@@ -1743,7 +1744,7 @@ function raceTick(){
  {const be=document.getElementById('be'),sh=lvl<0&&raceSt==='wait'&&!paused&&!connecting&&R&&st==='play'&&!!nearPortal();if(be.style.display!==(sh?'block':'none'))be.style.display=sh?'block':'none'}
  if(raceSt==='count'){const s3=Math.ceil((goAt-now)/1000);if(s3!==lastBeep&&s3>=1&&s3<=3){lastBeep=s3;SFX.play('beep')}}
  if(raceSt==='count'&&now>=goAt){SFX.play('go');raceSt='go';flagT=now;tm='Atalhos: pedras altas (ATALHO ➜), 🌳 copas das árvores, 🚀 canhões, CAVERNA ⬇ ou o 🌀 vórtice dentro da piscina!';tt=240;pres({p:pose(),go:null})}
- if(raceSt==='wait'&&lvl<0&&R&&!connecting&&now-lastPres>50){lastPres=now;pres({lp:pose(),k:Math.round(now)})}
+ if(raceSt==='wait'&&lvl<0&&R&&!connecting&&now-lastPres>50){lastPres=now;pres({lp:pose(),z:Math.round(prof),k:Math.round(now)})}
  if(raceSt==='count'||raceSt==='go'){
   if(now-lastPres>50){lastPres=now;pres({p:pose(),k:Math.round(now)})}
   if(raceSt==='go')itemTick(now);
@@ -1852,11 +1853,15 @@ function interpolar(g,tg,k,now){
  while(B.length>2&&B[1].t<=rt)B.shift();
  const a=B[0],b=B[1]||a,f=b.t>a.t?Math.max(0,Math.min(1.25,(rt-a.t)/(b.t-a.t))):1;
  g.cur=a.v.map((x,i)=>x+(b.v[i]-x)*f)}
+// no lobby quem está mais à frente na praça (z maior) é desenhado depois do seu boneco
+let ghostsFrente=[];
+const fundoDe=p=>{const z=p&&p.presence?p.presence.z:0;return Number.isFinite(z)?z:0};
 function drawGhosts(ink){
+ ghostsFrente=[];
  const lob=raceSt==='wait'&&lvl<0;
  if(raceSt!=='count'&&raceSt!=='go'&&!lob)return;
  if(!lob){drawShort(ink);drawBoxes(ink)}
- peersNow().forEach(p=>{
+ (lob?[...peersNow()].sort((a,b)=>fundoDe(a)-fundoDe(b)):peersNow()).forEach(p=>{
   const pr=p.presence;if(p.isMe||!pr)return;
   const tg=lob?pr.lp:pr.p;if((lob?pr.r:pr.r!==raceId)||!Array.isArray(tg)||tg.length<19)return;
   const g=ghosts[p.peer]||(ghosts[p.peer]={cur:null,o:null,os:null});
@@ -1864,7 +1869,7 @@ function drawGhosts(ink){
   if(g.os!==pr.o){g.os=pr.o;g.o=cleanOutfit(pr.o)}
   interpolar(g,tg,pr.k,performance.now());
   g.f=tg[0]<0?-1:1;g.neg=pr.neg===1;g.nm=cleanNm(pr.nm);g.tl=pr.tl;
-  paintGhost(g,ink)})}
+  if(lob&&fundoDe(p)>prof)ghostsFrente.push(g);else paintGhost(g,ink)})}
 const camadaG=document.createElement('canvas');
 function paintGhost(g,ink){
  const P=g.cur,B=i=>({position:{x:P[i*3],y:P[i*3+1]},angle:P[i*3+2]}),al=B(0),ar=B(1),ll=B(2),lr=B(3),t=B(4),h=B(5),o=g.o,so=outfit,sf=face,dir=g.f,skin='#fbd0b0';
