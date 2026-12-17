@@ -837,12 +837,56 @@ function mPanda(){
  mF(19.5,-30,2.2,1.4,'rgba(255,110,140,.4)');mF(30.5,-30,2.2,1.4,'rgba(255,110,140,.4)')}
 function drawAni(id,x,y,ink,dir){
  mInk=ink;const ph=x*.14;
- cx.save();cx.translate(x,y);cx.scale(1.22*(dir||1),1.22);cx.lineJoin='round';cx.lineCap='round';cx.lineWidth=2.2;cx.strokeStyle=ink;
+ cx.save();cx.translate(x,y);cx.scale(mountScale(id)*(dir||1),mountScale(id));cx.lineJoin='round';cx.lineCap='round';cx.lineWidth=2.2;cx.strokeStyle=ink;
  mF(0,1,34,3.4,'rgba(0,0,0,.2)');
  if(id==='montaria-formiga-fogo'||id==='montaria-formiga-azul')mAnt(id==='montaria-formiga-fogo',ph);
  else if(id==='montaria-urso')mPanda();
  else mQuad(ANIM[id],ph);
  cx.restore()}
+// boneco sentado na montaria: lift = quanto sobe, t = coxa (frente, baixo), s = canela (frente, baixo)
+const ehFormiga=id=>id==='montaria-formiga-fogo'||id==='montaria-formiga-azul';
+const mountScale=id=>ANIM[id]?1.5:ehFormiga(id)?1.45:1.4; // montaria maior que o boneco, como em jogos de montaria
+// ajuste individual de cada montaria (coords da montaria: x+ = frente, y- = pra cima)
+// sx,sy = onde o quadril apoia | rs = escala do boneco | lean = inclinação | t,s = coxa e canela | g = onde as mãos seguram
+const SEAT={
+ 'montaria-formiga-fogo':{sx:-4,sy:-27,rs:.8,lean:.16,t:[7,3],s:[0,13],g:[13,-27.5]},
+ 'montaria-cavalo-batalha':{sx:-1,sy:-31,rs:.85,lean:.16,t:[10,2],s:[-2,16],g:[24,-31]},
+ 'montaria-urso':{sx:-8,sy:-14.5,rs:.85,lean:.12,t:[9,3],s:[-1,12],g:[15.5,-22]},
+ 'montaria-tigre':{sx:-2,sy:-30,rs:.85,lean:.16,t:[10,2],s:[-2,15],g:[22,-28]},
+ 'montaria-alpaca':{sx:0,sy:-30,rs:.85,lean:.14,t:[10,2],s:[-2,16],g:[21,-35]},
+ 'montaria-rinoceronte':{sx:-1,sy:-31.5,rs:.85,lean:.15,t:[10,2],s:[-2,18],g:[24,-28]}
+};
+SEAT['montaria-formiga-azul']=SEAT['montaria-formiga-fogo'];
+function mountSit(id){const S=mountScale(id),q=ANIM[id];let z;
+ if(q){const hx=q.h[0],hy=q.h[1];z={sx:-1,sy:-(19+(q.bh||11)),rs:.85,lean:.15,t:[10,2],s:[-2,17],g:[18+(hx-18)*.5,-23+(hy+23)*.5-1]}}
+ else if(ehFormiga(id))z={sx:-4,sy:-27,rs:.8,lean:.16,t:[7,3],s:[0,13],g:[13,-27.5]};
+ else if(id==='montaria-urso')z={sx:-8,sy:-14.5,rs:.85,lean:.12,t:[9,3],s:[-1,12],g:[15.5,-22]};
+ else return null;
+ Object.assign(z,SEAT[id]||{});
+ return{S,rs:z.rs,lean:z.lean,t:z.t,s:z.s,g:z.g,dx:-z.sx*S,lift:Math.round(-24*z.rs-z.sy*S-6)}}
+// aplica a pose sentada: sobe, recua um pouco e encolhe o boneco em torno dos pés
+let curSit=null;
+function sentar(m,px,py,dir){const A=[-dir*m.dx,-m.lift],ln=m.lean||0,Hx=px,Hy=py-24;
+ cx.translate(A[0],A[1]);cx.translate(px,py);cx.scale(m.rs,m.rs);cx.translate(-px,-py);
+ if(ln){cx.translate(Hx,Hy);cx.rotate(dir*ln);cx.translate(-Hx,-Hy)}
+ const wx=px+dir*m.g[0]*m.S,wy=py+m.g[1]*m.S;let rx=px+(wx-A[0]-px)/m.rs,ry=py+(wy-A[1]-py)/m.rs;
+ if(ln){const c=Math.cos(-dir*ln),s=Math.sin(-dir*ln),ox=rx-Hx,oy=ry-Hy;rx=Hx+ox*c-oy*s;ry=Hy+ox*s+oy*c}
+ m.hx=rx;m.hy=ry;curSit=m}
+// desenha a perna de trás ANTES da montaria (fica escondida atrás do corpo do animal), depois a montaria e posiciona o boneco
+function montar(id,x,y,ink,dir,bl,pc,sc,st){const m=mountSit(id);
+ if(m){cx.save();sentar(m,x,y,dir);const[fx,fy]=pernaSentada(bl,dir,m,pc,ink,0);drawShoe(fx+dir*1.5,fy+1,0,dir,sc,ink,st);cx.restore()}
+ drawMont(id,x,y,ink,dir);
+ if(m)sentar(m,x,y,dir);return m}
+// braços para a frente, nas rédeas
+function bracoSentado(b,dir,col,far){const m=curSit;if(!m)return;const[a0,b0]=pontas(b,7,24),sx=a0*.3,sy=b0+1;
+ let tx=m.hx+(far?-dir*1.5:0),ty=m.hy+(far?-2.5:.5),dx=tx-sx,dy=ty-sy,d=Math.hypot(dx,dy)||1;const L=11.8,mx=2*L-.8;
+ if(d>mx){tx=sx+dx/d*mx;ty=sy+dy/d*mx;dx=tx-sx;dy=ty-sy;d=mx}
+ const a=d/2,h=Math.sqrt(Math.max(0,L*L-a*a)),ux=dx/d,uy=dy/d;let qx=-uy,qy=ux;if(qy<0){qx=-qx;qy=-qy}
+ const ex=sx+ux*a+qx*h,ey=sy+uy*a+qy*h;
+ cx.lineCap='round';cx.lineJoin='round';cx.beginPath();cx.moveTo(sx,sy);cx.lineTo(ex,ey);cx.lineTo(tx,ty);traco(7,col,mInk);
+ cx.beginPath();cx.arc(tx,ty,3.4,0,7);cx.fillStyle=col;cx.fill();cx.lineWidth=1.8;cx.strokeStyle=mInk;cx.stroke()}
+function pernaSentada(b,dir,m,col,ink,k){const[x1,y1]=pontas(b,8,28),kx=x1+dir*(m.t[0]+k),ky=y1+m.t[1],fx=kx+dir*m.s[0],fy=ky+m.s[1];
+ cx.lineCap='round';cx.lineJoin='round';cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(kx,ky);cx.lineTo(fx,fy);traco(8,col,ink);return[fx,fy]}
 function drawMont(id,x,y,ink,dir){
  if(ANIM[id]||id==='montaria-formiga-fogo'||id==='montaria-formiga-azul'||id==='montaria-urso')return drawAni(id,x,y,ink,dir);
  mInk=ink;const bob=Math.sin(fr*.1+x*.01)*1.6,ph=fr*.07;
@@ -1235,8 +1279,8 @@ function draw(){
   cx.lineWidth=2.5;cx.strokeStyle=ink;cx.fillStyle='#7a5230';cx.beginPath();cx.arc(q.ax,q.ay,8,0,7);cx.fill();cx.stroke();cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(hx,hy,7,0,7);cx.fill();cx.stroke()});
  drawGhosts(ink);const pz=lvl<0?prof:0;
  if(lvl<0){cx.fillStyle='rgba(20,15,40,.28)';cx.beginPath();cx.ellipse(R.t.position.x,400+pz,17,5,0,0,7);cx.fill()}
- cx.save();cx.translate(0,pz);
- try{if(lvl<0&&mountEq&&st!=='dead'&&donos.has(mountEq))drawMont(mountEq,R.t.position.x,Math.max(R.ll.position.y,R.lr.position.y)+14,ink,face)}catch(e){}
+ cx.save();cx.translate(0,pz);let sit=null;
+ try{if(lvl<0&&mountEq&&st!=='dead'&&donos.has(mountEq)){sit=montar(mountEq,R.t.position.x,Math.max(R.ll.position.y,R.lr.position.y)+14,ink,face,R.ll,outfit.len==='calça'?outfit.pants:c('--skin'),acc.boots?'#e0334c':outfit.shoe,outfit.shoeT)}}catch(e){}
  try{drawKg(ink)}catch(e){}cx.globalAlpha=(inv>fr&&Math.floor(fr/5)%2)?.35:1;
  if(Math.abs(R.t.velocity.x)>.6)face=R.t.velocity.x>0?1:-1;const lim=st==='dead',dir=Math.max(-1,Math.min(1,R.t.velocity.x/3));
  const limb=(b,w,len,col,shoe)=>{const a=b.angle,p=b.position,l=(len-w)/2,dx=-Math.sin(a)*l,dy=Math.cos(a)*l;
@@ -1246,12 +1290,12 @@ function draw(){
  if(ang){const p=R.t.position;cx.translate(p.x,p.y);cx.rotate(ang);cx.translate(-p.x,-p.y)}
  cx.save();cx.translate(0,baixo);
  if(outfit.ac==='capa'){const tp=R.t.position,fo=-face*(8+Math.min(14,Math.abs(R.t.velocity.x)*3)),w=Math.sin(fr*.25)*3;cx.save();cx.translate(tp.x,tp.y);cx.rotate(R.t.angle);cx.fillStyle=outfit.hatc;cx.lineWidth=2.5;cx.strokeStyle=ink;cx.beginPath();cx.moveTo(-7,-14);cx.lineTo(7,-14);cx.quadraticCurveTo(fo,6,fo*1.9,26+w);cx.quadraticCurveTo(fo*.6,22+w,-1,20);cx.quadraticCurveTo(-4,4,-7,-14);cx.fill();cx.stroke();cx.restore()}
- const lc=outfit.len==='calça'?outfit.pants:c('--skin');if(!mao&&!(slUp()&&face<0))limb(R.al,7,24,c('--skin'));if(!(kgS&&kgS.on)){[R.ll,R.lr].forEach(b=>{if(!baixo)return limb(b,8,28,lc,1);const[x,y]=pernaDobrada(b,baixo,face,lc,ink);drawShoe(x+face*1.5,y+1,0,face,acc.boots?'#e0334c':outfit.shoe,ink,outfit.shoeT)})}
+ const lc=outfit.len==='calça'?outfit.pants:c('--skin');if(!mao&&!(slUp()&&face<0))(sit?bracoSentado(R.al,face,c('--skin'),1):limb(R.al,7,24,c('--skin')));if(!(kgS&&kgS.on)){[R.ll,R.lr].forEach((b,ki)=>{if(sit){if(ki===0)return;const[x,y]=pernaSentada(b,face,sit,lc,ink,ki*3);return drawShoe(x+face*1.5,y+1,0,face,acc.boots?'#e0334c':outfit.shoe,ink,outfit.shoeT)}if(!baixo)return limb(b,8,28,lc,1);const[x,y]=pernaDobrada(b,baixo,face,lc,ink);drawShoe(x+face*1.5,y+1,0,face,acc.boots?'#e0334c':outfit.shoe,ink,outfit.shoeT)})}
  const t=R.t;cx.save();cx.translate(t.position.x,t.position.y);cx.rotate(t.angle);
  cx.beginPath();(cx.roundRect||cx.rect).call(cx,-10,-17,20,34,8);cx.fillStyle=outfit.shirt;cx.fill();shirtPat(ink);roupaDeCima(ink);cx.beginPath();(cx.roundRect||cx.rect).call(cx,-10,-17,20,34,8);cx.lineWidth=3;cx.strokeStyle=ink;cx.stroke();
  bottoms(outfit,ink);fzBody(outfit);
  cx.restore();
- if(!mao&&!(slUp()&&face>0))limb(R.ar,7,24,c('--skin'));
+ if(!mao&&!(slUp()&&face>0))(sit?bracoSentado(R.ar,face,c('--skin')):limb(R.ar,7,24,c('--skin')));
  const h=R.h,hp=h.position;cx.save();cx.translate(hp.x,hp.y);cx.rotate(h.angle);
  {const gr=cx.createRadialGradient(-3,-4,1,0,0,12);gr.addColorStop(0,'#ffe3cc');gr.addColorStop(1,c('--skin'));
  cx.fillStyle=c('--skin');cx.lineWidth=2.5;cx.strokeStyle=ink;[-1,1].forEach(q=>{cx.beginPath();cx.arc(q*11,1,3.2,0,7);cx.fill();cx.stroke()});
@@ -2101,19 +2145,19 @@ function paintGhost(g,ink){
  const main=cx,m=main.getTransform(),tam=Math.ceil(220*m.a),ox=Math.floor(m.a*t.position.x+m.e-tam/2),oy=Math.floor(m.d*t.position.y+m.f-tam/2);
  if(camadaG.width!==tam)camadaG.width=camadaG.height=tam;
  cx=camadaG.getContext('2d');cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,tam,tam);cx.setTransform(m.a,0,0,m.d,m.e-ox,m.f-oy);
- outfit=o;face=g.f;gNeg=!!g.neg;cx.save();cx.lineJoin='round';
+ outfit=o;face=g.f;gNeg=!!g.neg;cx.save();cx.lineJoin='round';let sit=null;
  try{
-  if(g.mt&&lvl<0)drawMont(g.mt,t.position.x,Math.max(ll.position.y,lr.position.y)+14,ink,g.f);
+  if(g.mt&&lvl<0){sit=montar(g.mt,t.position.x,Math.max(ll.position.y,lr.position.y)+14,ink,g.f,ll,o.len==='calça'?o.pants:skin,o.shoe,o.shoeT)}
   const limb=(b,w,len,col,shoe)=>{const a=b.angle,p=b.position,l=(len-w)/2,dx=-Math.sin(a)*l,dy=Math.cos(a)*l;cx.lineCap='round';cx.beginPath();cx.moveTo(p.x-dx,p.y-dy);cx.lineTo(p.x+dx,p.y+dy);cx.strokeStyle=ink;cx.lineWidth=w+4;cx.stroke();cx.strokeStyle=col;cx.lineWidth=w;cx.stroke();
    if(shoe){drawShoe(p.x+dx+dir*1.5,p.y+dy+1,a,dir,o.shoe,ink,o.shoeT)}};
   const an=g.an||{},num=v=>Number.isFinite(v)?v:0,baixo=Math.max(0,Math.min(1,num(an.a)))*13,mao=Array.isArray(an.m)&&an.m.every(Number.isFinite)?an.m:null;
   if(num(an.r)){cx.translate(t.position.x,t.position.y);cx.rotate(an.r);cx.translate(-t.position.x,-t.position.y)}
   cx.translate(0,baixo);
-  const lc=o.len==='calça'?o.pants:skin;if(!mao)limb(al,7,24,skin);[ll,lr].forEach(b=>{if(!baixo)return limb(b,8,28,lc,1);const[x,y]=pernaDobrada(b,baixo,dir,lc,ink);drawShoe(x+dir*1.5,y+1,0,dir,o.shoe,ink,o.shoeT)});
+  const lc=o.len==='calça'?o.pants:skin;if(!mao)(sit?bracoSentado(al,dir,skin,1):limb(al,7,24,skin));[ll,lr].forEach((b,ki)=>{if(sit){if(ki===0)return;const[x,y]=pernaSentada(b,dir,sit,lc,ink,ki*3);return drawShoe(x+dir*1.5,y+1,0,dir,o.shoe,ink,o.shoeT)}if(!baixo)return limb(b,8,28,lc,1);const[x,y]=pernaDobrada(b,baixo,dir,lc,ink);drawShoe(x+dir*1.5,y+1,0,dir,o.shoe,ink,o.shoeT)});
   cx.save();cx.translate(t.position.x,t.position.y);cx.rotate(t.angle);
   cx.beginPath();(cx.roundRect||cx.rect).call(cx,-10,-17,20,34,8);cx.fillStyle=o.shirt;cx.fill();shirtPat(ink);roupaDeCima(ink);cx.beginPath();(cx.roundRect||cx.rect).call(cx,-10,-17,20,34,8);cx.lineWidth=3;cx.strokeStyle=ink;cx.stroke();
   bottoms(o,ink);fzBody(o);cx.restore();
-  if(!mao)limb(ar,7,24,skin);
+  if(!mao)(sit?bracoSentado(ar,dir,skin):limb(ar,7,24,skin));
   cx.save();cx.translate(h.position.x,h.position.y);cx.rotate(h.angle);
   cx.fillStyle=skin;cx.lineWidth=2.5;cx.strokeStyle=ink;[-1,1].forEach(q=>{cx.beginPath();cx.arc(q*11,1,3.2,0,7);cx.fill();cx.stroke()});
   drawHair(ink,0);cx.beginPath();cx.arc(0,0,11,0,7);cx.fillStyle=skin;cx.fill();cx.lineWidth=3;cx.strokeStyle=ink;cx.stroke();
@@ -3125,7 +3169,7 @@ function montariasShop(box,no){
   const tem=donos.has(m.id),eq=mountEq===m.id;
   const card=no('div','','display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:12px;background:rgba(40,20,30,.75);border:3px solid '+(eq?'#ffd23f':'rgba(255,255,255,.15)'));
   const img=no('canvas','','width:100%;max-width:92px;height:auto;aspect-ratio:110/70;pointer-events:none');img.width=110;img.height=70;
-  {const main=cx;cx=img.getContext('2d');try{cx.fillStyle='rgba(255,255,255,.08)';cx.fillRect(0,0,110,70);{const an=ANIM[m.id]||/formiga|urso/.test(m.id);cx.save();if(an){cx.translate(55,66);cx.scale(.72,.72);drawMont(m.id,0,0,'#2a1511',1)}else drawMont(m.id,55,40,'#2a1511',1);cx.restore()}}catch(e){}finally{cx=main}}
+  {const main=cx;cx=img.getContext('2d');try{cx.fillStyle='rgba(255,255,255,.08)';cx.fillRect(0,0,110,70);{const an=ANIM[m.id]||/formiga|urso/.test(m.id);cx.save();if(an){cx.translate(55,66);cx.scale(.6,.6);drawMont(m.id,0,0,'#2a1511',1)}else drawMont(m.id,55,40,'#2a1511',1);cx.restore()}}catch(e){}finally{cx=main}}
   const b=no('button',tem?(eq?'Guardar':'Montar'):c.preco+' 🎟️','width:100%;padding:6px 4px;border-radius:10px;border:2px solid #ff9a1f;font-weight:bold;color:#2a1511;background:'+(tem?'#8ff0a8':evCoins>=c.preco?'#ffd23f':'#ddd'));
   card.append(img,no('div',m.nome,'font-size:11.5px;text-align:center;line-height:1.15;flex:1'),b);
   b.onclick=e=>{e.stopPropagation();
