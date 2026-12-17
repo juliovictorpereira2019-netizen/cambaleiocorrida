@@ -503,60 +503,78 @@ setInterval(()=>{let lob=false;try{lob=raceSt==='wait'&&lvl<0&&document.getEleme
 /* ===== HALL DA FAMA (pódio do lobby) ===== */
 (function(){
 const css=document.createElement('style');css.textContent=`
-#fmb{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 120px);z-index:27;padding:11px 18px;border-radius:14px;border:2px solid #ffd36b;background:#8e1f2f;color:#fff;font:bold 15px "Trebuchet MS",sans-serif;white-space:nowrap;cursor:pointer}
+#fmb{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:27;padding:12px 20px;border:3px solid #3a1c06;border-radius:14px;background:linear-gradient(#ffd24a,#ff9a1f);color:#2a1511;font:900 17px "Trebuchet MS","Segoe UI",Arial,sans-serif;box-shadow:0 4px 0 #3a1c06;white-space:nowrap;cursor:pointer}
 #fmb[hidden],#fm[hidden]{display:none}
-#fm{position:fixed;inset:0;z-index:46;display:flex;align-items:center;justify-content:center;background:#000b;padding:6px;font-family:Verdana,"Trebuchet MS",sans-serif;color:#f3dfae}
-.fm-j{width:min(820px,100%);height:min(440px,100%);display:grid;grid-template-rows:auto 1fr;grid-template-columns:1.1fr 1fr;gap:10px;padding:12px;box-sizing:border-box;background:linear-gradient(#3b2163,#1d0f33);border:3px solid #e0b24c;border-radius:18px}
-.fm-top{grid-column:1/-1;display:flex;align-items:center;gap:8px}.fm-top h2{margin:0 auto 0 0;font:900 22px "Trebuchet MS",sans-serif;color:#ffd96b;white-space:nowrap}
-.fm-top button{border:0;border-radius:10px;background:#ffffff1f;color:#fff;font:700 13px Verdana,sans-serif;padding:9px 12px;cursor:pointer}
-.fm-top button.on{background:#ffd45a;color:#3a1d00}.fm-top .fm-x{background:#d9463b}
-.fm-pod{display:flex;align-items:flex-end;gap:4px;min-height:0;overflow:hidden}
-.fm-lug{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;--a:#c9d2e3;--b:#2c4f9e;--c:#16295a}
-.fm-lug.p1{flex:1.4;--a:#ffd54a;--b:#c2182b;--c:#6d0715;align-self:center}.fm-lug.p3{--a:#e59a5b;--b:#1f7a55;--c:#0d3d2a}
-.fm-trono{position:relative;width:100%;aspect-ratio:1/1.3}
-.fm-trono>*{position:absolute;box-sizing:border-box;font-style:normal}
-.fm-enc{left:13%;right:13%;top:12%;bottom:14%;border:4px solid var(--a);border-radius:50% 50% 8px 8px/34% 34% 8px 8px;background:radial-gradient(circle,var(--a) 2px,transparent 3px) 0 0/18px 18px,linear-gradient(var(--b),var(--c))}
-.fm-trono em{left:0;right:0;top:0;z-index:2;font:900 20px/1.2 "Trebuchet MS",sans-serif;color:var(--a);text-shadow:0 2px 3px #000}.p1 .fm-trono em{font-size:30px}
-.fm-trono canvas{left:12%;width:76%;bottom:14%;z-index:1}
-.fm-ass{left:8%;right:8%;bottom:4%;height:15%;z-index:2;border-top:5px solid var(--a);border-radius:8px;background:linear-gradient(var(--b),var(--c));box-shadow:0 6px 0 -2px var(--a)}
-.fm-br{width:17%;height:30%;bottom:6%;z-index:3;border:3px solid var(--a);border-radius:50% 50% 8px 8px/28% 28% 8px 8px;background:linear-gradient(var(--b),var(--c))}.fm-br.e{left:0}.fm-br.d{right:0}
-.p1 .fm-enc{box-shadow:0 0 26px 6px #ffd54aaa;animation:fmb 1.8s ease-in-out infinite alternate}
-@keyframes fmb{to{box-shadow:0 0 38px 12px #ffd54acc}}@media(prefers-reduced-motion:reduce){.p1 .fm-enc{animation:none}}
-.fm-lug strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:8px;font-size:13px;color:#fff}
-.p1 strong{font-size:17px;color:#ffd54a}.fm-lug small{font:700 12px Verdana,sans-serif;color:var(--a)}
-.fm-l{overflow:auto;min-height:0;border-radius:10px;background:#0004}
-.fm-r{display:grid;grid-template-columns:30px minmax(0,1fr) 58px 40px;gap:4px;align-items:center;padding:0 8px;height:32px;font-size:12px;text-align:center;border-bottom:1px solid #ffffff14}
+#fm{position:fixed;inset:0;z-index:46;display:flex;align-items:center;justify-content:center;background:#05070ee6;padding:8px;font-family:"Trebuchet MS","Segoe UI",system-ui,Arial,sans-serif;color:#e8ebf4}
+.fm-j{width:min(860px,100%);height:min(480px,100%);display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:12px;padding:14px;box-sizing:border-box;background:linear-gradient(#27324f,#141b30);border:2px solid #d9b45a;border-radius:14px;box-shadow:0 20px 60px #000a,inset 0 0 0 2px #0006}
+.fm-esq,.fm-dir{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0}
+.fm-palco{position:relative;flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border:2px solid #d9b45a;border-radius:10px;background:radial-gradient(ellipse at 50% 18%,#ffdca0 0,#e04a40 26%,#8a1722 66%,#3b0810 100%)}
+.fm-palco:before{content:"";position:absolute;left:0;right:0;top:0;height:34%;background:repeating-linear-gradient(90deg,#0000 0 16px,#0004 16px 32px),linear-gradient(#0007,#0000)}
+.fm-pos{position:absolute;top:8px;left:0;right:0;text-align:center;z-index:2;font-size:40px;font-weight:900;font-style:italic;color:#ffe08a;-webkit-text-stroke:2px #5a2a08;paint-order:stroke fill;text-shadow:0 3px 0 #5a2a08,0 0 16px #ffb02e88}
+.fm-pos.p1{color:#fff2a8}.fm-pos.p2{color:#e6ecf8}.fm-pos.p3{color:#f0b184}
+.fm-chao{position:absolute;left:0;right:0;bottom:0;height:17%;background:linear-gradient(#6a1220,#2a050b);border-top:3px solid #d9b45a}
+.fm-palco canvas{position:relative;z-index:1;height:84%;max-width:100%;object-fit:contain;object-position:bottom;margin-bottom:6%;animation:fmsobe .4s ease-out both}
+@keyframes fmsobe{from{opacity:0;transform:translateY(18px)}}
+@media(prefers-reduced-motion:reduce){.fm-palco canvas{animation:none}}
+.fm-placa{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:2px solid #d9b45a;border-radius:8px;background:#0d1120;font-size:14px}
+.fm-placa b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+.fm-placa span{flex:none;color:#ffd24a;font-weight:900}
+.fm-top{display:flex;align-items:center;gap:6px}
+.fm-top h2{margin:0 auto 0 0;font-size:17px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#ffd24a;text-shadow:0 2px 0 #000a}
+.fm-top button,.fm-pg button{border:2px solid #4a5b86;border-radius:7px;background:linear-gradient(#34436b,#222c4a);color:#cfd7ee;font:800 13px "Trebuchet MS","Segoe UI",sans-serif;padding:6px 12px;cursor:pointer}
+.fm-top button.on{border-color:#ffd24a;background:linear-gradient(#ffd24a,#e8961c);color:#2a1511}
+.fm-top .fm-x{color:#fff;padding:6px 10px}
+.fm-l{flex:1;overflow:auto;min-height:0;border:2px solid #4a5b86;border-radius:8px;background:#0d1120}
+.fm-r{display:grid;grid-template-columns:58px minmax(0,1fr) 84px;gap:6px;align-items:center;padding:0 10px;height:32px;font-size:14px;text-align:center;font-variant-numeric:tabular-nums;border-bottom:1px solid #ffffff12;border-left:3px solid #0000;border-right:3px solid #0000;cursor:pointer}
 .fm-r span:nth-child(2){text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fm-r.s{background:#ffd45a2e;color:#fff;font-weight:700}
-.fm-r.h{position:sticky;top:0;background:#1d0f33;color:#ffd96b;font-weight:700}
-
-.fm-pod{position:relative}.fm-conf{position:absolute;top:-12px;width:7px;height:11px;border-radius:2px;pointer-events:none;z-index:4;animation:fmcai 3s linear infinite}
-@keyframes fmcai{to{top:100%;transform:rotate(540deg)}}
-.fm-lug canvas{animation:fmpula 1.2s ease-in-out infinite}.p2 canvas{animation-delay:.2s}.p3 canvas{animation-delay:.4s}
-@keyframes fmpula{50%{transform:translateY(-7%)}}
-.fm-trono em{animation:fmcoroa 1.4s ease-in-out infinite}@keyframes fmcoroa{50%{transform:scale(1.25) rotate(-8deg)}}
-.p2 .fm-enc,.p3 .fm-enc{animation:fmbri 1.6s ease-in-out infinite alternate}@keyframes fmbri{to{box-shadow:0 0 20px 6px var(--a)}}
-@media(prefers-reduced-motion:reduce){.fm-conf{display:none}.fm-lug canvas,.fm-trono em,.p2 .fm-enc,.p3 .fm-enc{animation:none}}
-@media(max-width:600px){.fm-j{grid-template-columns:1fr;grid-template-rows:auto 250px 1fr;height:100%}.fm-top{flex-wrap:wrap}.fm-top h2{width:100%}}`;
+.fm-r.s{background:#ffd24a1f;font-weight:700;color:#fff}
+.fm-r.sel{border:2px solid #ffd24a;background:#ffd24a2e;border-radius:4px}
+.fm-r.h{position:sticky;top:0;height:26px;background:#1c2540;color:#9aa6c7;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:default}
+.fm-med{display:inline-block;min-width:44px;padding:2px 0;border:2px solid #3a1c06;border-radius:6px;font-weight:900;font-size:12px;color:#2a1511}
+.fm-med.m1{background:linear-gradient(#fff08a,#e8a91c)}.fm-med.m2{background:linear-gradient(#f4f7ff,#aab4cc)}.fm-med.m3{background:linear-gradient(#f3c096,#b8723c)}
+.fm-pg{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#9aa6c7}
+.fm-pg div{display:flex;align-items:center;gap:8px;color:#e8ebf4;font-weight:800}
+.fm-pg button{padding:3px 10px}.fm-pg button:disabled{opacity:.35;cursor:default}
+.fm-meu{display:grid;grid-template-columns:auto 1fr 1fr;align-items:center;gap:10px;padding:8px 12px;border:2px solid #d9b45a;border-radius:8px;background:#0d1120;font-size:13px}
+.fm-meu b{color:#ffd24a;font-size:14px}.fm-meu i{font-style:normal;font-weight:900;color:#fff;font-size:16px;margin-left:4px}.fm-meu span{color:#9aa6c7}
+@media(max-width:600px){.fm-j{grid-template-columns:minmax(0,1fr);grid-template-rows:230px minmax(0,1fr);height:100%}.fm-top{flex-wrap:wrap}.fm-top h2{width:100%}.fm-pos{font-size:32px}}`;
 document.head.appendChild(css);
-const B=document.createElement('button');B.id='fmb';B.type='button';B.textContent='🏆 Entrar no Hall da Fama';B.hidden=true;
+const B=document.createElement('button');B.id='fmb';B.type='button';B.textContent='🚪 Entrar no Hall da Fama';B.hidden=true;
 const F=document.createElement('div');F.id='fm';F.hidden=true;
-F.innerHTML='<div class="fm-j"><div class="fm-top"><h2>🏆 Hall da Fama</h2><button type="button" data-k="w" class="on">Vitórias</button><button type="button" data-k="k">Kills</button><button type="button" class="fm-x">Sair</button></div><div class="fm-pod">'+[2,1,3].map(n=>'<div class="fm-lug p'+n+'"><div class="fm-trono"><i class="fm-enc"></i><em>'+(n===1?'👑':n)+'</em><canvas width="220" height="260"></canvas><i class="fm-ass"></i><i class="fm-br e"></i><i class="fm-br d"></i></div><strong></strong><small></small></div>').join('')+'</div><div class="fm-l"></div></div>';
+F.innerHTML='<div class="fm-j"><div class="fm-esq"><div class="fm-palco"><div class="fm-pos"></div><div class="fm-chao"></div><canvas width="220" height="260"></canvas></div><div class="fm-placa"><b class="fm-nm"></b><span class="fm-pt"></span></div></div>'
++'<div class="fm-dir"><div class="fm-top"><h2>Hall da Fama</h2><button type="button" data-k="pts">Pontos</button><button type="button" data-k="w" class="on">Vitórias</button><button type="button" data-k="k">Kills</button><button type="button" class="fm-x" aria-label="Sair">✕</button></div>'
++'<div class="fm-l"></div><div class="fm-pg"><span class="fm-up"></span><div><button type="button" class="fm-ant" aria-label="Página anterior">◀</button><span class="fm-n"></span><button type="button" class="fm-prox" aria-label="Próxima página">▶</button></div></div>'
++'<div class="fm-meu"><b>Meu ranking</b><span>Posição<i class="fm-mr">—</i></span><span class="fm-ml">Vitórias<i class="fm-mv">—</i></span></div></div></div>';
 document.body.append(B,F);
-const $=q=>F.querySelector(q);let L=[],V=[],por='w';
-const palco=()=>[1,2,3].forEach(n=>{const j=V[n-1],d=$('.p'+n),cv=d.querySelector('canvas');d.querySelector('strong').textContent=j?j.nm:'Vago';d.querySelector('small').textContent=j?(j[por]||0)+(por==='w'?' vitória':' kill')+((j[por]||0)===1?'':'s'):'';
- cv.getContext('2d').clearRect(0,0,220,260);cv.style.visibility=j?'':'hidden';if(j)try{drawAv(cv,cleanOutfit(j.o))}catch(e){}});
-const linha=(cls,c)=>{const r=document.createElement('div');r.className='fm-r '+cls;c.forEach(t=>{const s=document.createElement('span');s.textContent=t;r.appendChild(s)});return r};
-const tabela=()=>{V=[...L].sort((a,b)=>(b[por]||0)-(a[por]||0)||(b.w||0)-(a.w||0)||(b.k||0)-(a.k||0));const t=$('.fm-l');t.textContent='';t.appendChild(linha('h',['#','Nome','Vitórias','Kills']));
- V.slice(0,25).forEach((j,i)=>t.appendChild(linha(j.eu?'s':'',[(i+1)+'º',j.nm+(j.eu?' (você)':''),j.w||0,j.k||0])));
- if(!V.length)t.appendChild(linha('',['','Ninguém no Hall ainda']));palco()};
-window.famaLista=l=>{L=l||[];tabela()};
+const $=q=>F.querySelector(q),PP=8,NOME={pts:'Pontos',w:'Vitórias',k:'Kills'};
+let L=[],V=[],por='w',sel=-1,pag=0,hora='';
+const un=(j,c)=>{const n=j[c]||0;return c==='pts'?n+' pts':c==='w'?n+(n===1?' vitória':' vitórias'):n+(n===1?' kill':' kills')};
+const inicio=()=>{const e=V.findIndex(j=>j.eu);sel=e>=0?e:(V.length?0:-1);pag=Math.max(0,Math.floor(sel/PP))};
+const palco=()=>{const j=V[sel],cv=$('.fm-palco canvas'),p=$('.fm-pos');
+ p.textContent=j?(sel+1)+'º':'';p.className='fm-pos'+(j&&sel<3?' p'+(sel+1):'');
+ $('.fm-nm').textContent=j?j.nm+(j.eu?' (você)':''):'Ninguém no Hall ainda';$('.fm-pt').textContent=j?un(j,por):'';
+ cv.getContext('2d').clearRect(0,0,220,260);cv.style.visibility=j?'':'hidden';cv.style.animation='none';void cv.offsetWidth;cv.style.animation='';
+ if(j)try{drawAv(cv,cleanOutfit(j.o))}catch(e){}};
+const linha=(cls,c,html)=>{const r=document.createElement('div');r.className='fm-r '+cls;c.forEach((t,i)=>{const s=document.createElement('span');if(i===0&&html)s.appendChild(t);else s.textContent=t;r.appendChild(s)});return r};
+const tabela=(refaz)=>{if(refaz!==false){V=[...L].sort((a,b)=>(b[por]||0)-(a[por]||0)||(b.pts||0)-(a.pts||0)||(b.w||0)-(a.w||0)||(b.k||0)-(a.k||0));inicio()}
+ const t=$('.fm-l'),np=Math.max(1,Math.ceil(Math.min(V.length,PP*50)/PP));pag=Math.min(Math.max(pag,0),np-1);t.textContent='';
+ t.appendChild(linha('h',['Pos','Nome',NOME[por]]));
+ V.slice(pag*PP,pag*PP+PP).forEach((j,k)=>{const i=pag*PP+k;let c=(i+1)+'º',h=false;
+  if(i<3){const m=document.createElement('b');m.className='fm-med m'+(i+1);m.textContent='Nº'+(i+1);c=m;h=true}
+  const r=linha((j.eu?'s ':'')+(i===sel?'sel':''),[c,j.nm+(j.eu?' (você)':''),j[por]||0],h);r.onclick=()=>{sel=i;tabela(false);palco()};t.appendChild(r)});
+ if(!V.length)t.appendChild(linha('',['','Ninguém no Hall ainda']));
+ $('.fm-n').textContent=pag+1+'/'+np;$('.fm-ant').disabled=pag<=0;$('.fm-prox').disabled=pag>=np-1;
+ $('.fm-up').textContent=hora?'Última atualização '+hora:'';
+ const e=V.findIndex(j=>j.eu);$('.fm-mr').textContent=e>=0?(e+1)+'º':'—';$('.fm-ml').firstChild.textContent=NOME[por]+' ';$('.fm-mv').textContent=e>=0?(V[e][por]||0):'—';
+ if(refaz!==false)palco()};
+window.famaLista=l=>{L=l||[];const d=new Date();hora=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');tabela()};
 F.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{por=b.dataset.k;F.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b));tabela()});
+$('.fm-ant').onclick=()=>{pag--;tabela(false)};$('.fm-prox').onclick=()=>{pag++;tabela(false)};
 window.abrirFama=()=>{F.hidden=false;try{SFX.fama(true)}catch(e){}tabela();window.pedirFama&&window.pedirFama()};
 B.onclick=window.abrirFama;$('.fm-x').onclick=()=>{F.hidden=true;try{SFX.fama(false)}catch(e){}};
-// brilhos caindo no pódio
-const pod=$('.fm-pod');for(let i=0;i<22;i++){const s=document.createElement('b');s.className='fm-conf';s.style.cssText='left:'+(i*37%100)+'%;background:'+['#ffd54a','#ff5a6e','#6ee7a0','#7ec8ff'][i%4]+';animation-delay:-'+(i*.43%3).toFixed(2)+'s';pod.appendChild(s)}
-// o botão aparece quando o personagem chega perto do pódio (x = 868 no lobby)
-setInterval(()=>{let perto=false;try{perto=raceSt==='wait'&&lvl<0&&document.getElementById('menu').hidden&&!document.getElementById('cp')&&Math.abs(R.t.position.x-PODX)<130}catch(e){}B.hidden=!perto||!F.hidden},250);
+// mesma regra e mesmo ritmo do botão dos portais
+const perto=()=>{try{return raceSt==='wait'&&lvl<0&&!paused&&!connecting&&st==='play'&&document.getElementById('menu').hidden&&!document.getElementById('cp')&&Math.abs(R.t.position.x-PODX)<130}catch(e){return false}};
+setInterval(()=>{const esconde=!F.hidden||!perto();if(B.hidden!==esconde)B.hidden=esconde},60);
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!F.hidden)$('.fm-x').click();else if((e.code==='Enter'||e.code==='NumpadEnter')&&F.hidden&&perto()){e.preventDefault();window.abrirFama()}});
 })();
 window.pedirFama=()=>{try{RM.fama()}catch(e){}};
