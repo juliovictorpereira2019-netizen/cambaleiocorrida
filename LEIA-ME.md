@@ -52,3 +52,6 @@ compra de roupas, corridas, vitórias, pontos, quedas e uso de títulos.
 Posição, vidas, coleta das moedas e a detecção da chegada vêm do navegador (só o Pântano confere o percurso).
 O arquivo `versoes.json` impede voltar a uma carteira antiga; no plano gratuito do Render ele se apaga
 quando o servidor reinicia.
+
+## Missões diárias
+Ficam na carteira assinada pelo servidor. No Render é preciso criar `SEGREDO` (16+ caracteres) e nunca trocar.

@@ -9,6 +9,8 @@ const PORT = process.env.PORT || 3000;
 const GRUPO = 5;               // tamanho de cada corrida
 // ===== configuração global (vale para todas as salas; salva em config.json) =====
 const IDS_LOOKS = ['aventureiro', 'guerreiro', 'cavaleiro', 'moletom', 'ruinas', 'arqueiro', 'monstros', 'noturno'].flatMap(n => [n, n + '-f']);
+const missoes = require('./missoes');
+const fama = require('./fama');
 const carteira = require('./carteira');
 const ARQ = path.join(__dirname, 'config.json');
 const TITULOS_PADRAO = [{"id":"estreante","nome":"Estreante","icone":"🌱","tipo":"vitorias","meta":1,"raridade":"comum","desc":"Cruzou a chegada em primeiro pela primeira vez.","on":true},{"id":"veloz","nome":"Pé de Vento","icone":"💨","tipo":"vitorias","meta":5,"raridade":"raro","desc":"Já sabe o caminho do pódio.","on":true},{"id":"campeao","nome":"Campeão","icone":"🏆","tipo":"vitorias","meta":15,"raridade":"epico","desc":"Os rivais já decoraram as suas costas.","on":true},{"id":"lenda","nome":"Lenda da Pista","icone":"👑","tipo":"vitorias","meta":50,"raridade":"lendario","desc":"Ninguém cambaleia tão rápido.","on":true},{"id":"tropecao","nome":"Tropeção","icone":"🤕","tipo":"mortes","meta":10,"raridade":"comum","desc":"Todo mundo cai. Você cai com estilo.","on":true},{"id":"gato","nome":"Sete Vidas","icone":"🐱","tipo":"mortes","meta":50,"raridade":"raro","desc":"Caiu, levantou, caiu de novo.","on":true},{"id":"tombos","nome":"Rei dos Tombos","icone":"💫","tipo":"mortes","meta":150,"raridade":"epico","desc":"O chão já te chama pelo nome.","on":true},{"id":"fenix","nome":"Fênix","icone":"🔥","tipo":"mortes","meta":500,"raridade":"lendario","desc":"Quinhentas quedas e nenhuma desistência.","on":true}];
@@ -91,20 +93,52 @@ function largar(sala, quem, mapa) {
 
 // ===== fila do multiplayer: só entra no mapa quem clicou em Multiplayer =====
 let seqFila = 0;
+const naFila = sala => livres(sala).filter(q => q.fila && !fechados.has(q.fila.n)).sort((a, b) => a.fila.em - b.fila.em);
+// contagem de 5 s quando a sala completa; cancela se alguém sair
+const pararConta = sala => { clearInterval(sala.tc); sala.tc = null; sala.conta = 0; };
+// passados 30 s sem completar, bots preenchem as vagas
+const ESPERA_BOTS = +process.env.ESPERA_BOTS || 30;
+const pararBots = sala => { clearInterval(sala.tb); sala.tb = null; sala.falta = undefined; };
+const pronta = sala => { const n = naFila(sala).length; return n >= MIN() || (n > 0 && sala.falta <= 0); };
+function avisarFila(sala) {
+  const fila = naFila(sala);
+  if (!fila.length) pararBots(sala);
+  else if (sala.falta === undefined) {
+    sala.falta = ESPERA_BOTS;
+    sala.tb = setInterval(() => { if (--sala.falta <= 0) clearInterval(sala.tb); avisarFila(sala); }, 1000);
+  }
+  if (!pronta(sala)) pararConta(sala);
+  else if (!sala.tc) {
+    sala.conta = 5;
+    sala.tc = setInterval(() => {
+      if (pronta(sala) && --sala.conta <= 0) { pararConta(sala); largarFila(sala); }
+      avisarFila(sala);
+    }, 1000);
+  }
+  for (const q of fila) enviar(q, { t: 'espera', n: fila[0].fila.n, min: MIN(), vagas: Math.max(GRUPO, MIN()), conta: sala.conta || 0, bots: fila.length < MIN() ? Math.max(0, sala.falta) : 0,
+    lista: fila.map(x => ({ nm: String(x.pres.nm || 'Jogador'), eu: x === q, o: x.pres.o })) });
+}
+function sairFila(sala, p) {
+  if (!p.fila) return;
+  p.fila = null; enviar(p, { t: 'espera', lista: null }); avisarFila(sala);
+}
 function entrarFila(sala, p, mapa) {
-  if (mapa === null) { p.fila = null; return; }
+  if (mapa === null) return sairFila(sala, p);
   if (!MAPAS.includes(mapa) || p.corrida) return;
   if (fechados.has(mapa)) return enviar(p, { t: 'aviso', msg: '🔒 Este portal está fechado.' });
   p.fila = { n: mapa, em: p.fila ? p.fila.em : ++seqFila };
-  const fila = livres(sala).filter(q => q.fila && !fechados.has(q.fila.n)).sort((a, b) => a.fila.em - b.fila.em);
-  if (fila.length < MIN()) {
-    for (const q of fila) enviar(q, { t: 'aviso', msg: '⏳ Aguardando jogadores: ' + fila.length + '/' + MIN() });
-    return;
-  }
+  avisarFila(sala);
+}
+function largarFila(sala) {
+  const fila = naFila(sala);
   const grupo = fila.slice(0, Math.max(GRUPO, MIN())), n = fila[0].fila.n;
   const r = ultimaLargada = Math.max(Date.now(), ultimaLargada + 1);
   corridas.set(r, { chegadas: 0, jogadores: grupo.length });
   for (const q of grupo) { q.fila = null; q.corrida = { r, inicio: Date.now() + CONTAGEM, mapa: n, mov: mov.novo(Date.now()) }; enviar(q, { t: 'start', r, n }); }
+  pararBots(sala);
+  const nomes = ['Zeca', 'Lola', 'Tico', 'Nina', 'Beto'];
+  for (let i = 0; i < MIN() - grupo.length; i++)
+    for (const q of grupo) enviar(q, { t: 'bot', r, id: 'f' + i, nm: nomes[i % 5], completa: true, x: null });
 }
 // quem sai antes de chegar é trocado por um bot na tela dos outros
 function substituir(sala, p) {
@@ -201,6 +235,7 @@ function admin(sala, p, m) {
 const corridas = new Map();     // número da largada -> { chegadas, jogadores }
 function mandarCarteira(p, ack) {
   if (!carteira.ativa || !p.cart) return;
+  fama.registrar(p.cart, p.pres);
   const token = carteira.selar(p.cart), { id, v, ...d } = p.cart;
   if (p.pres.nm) conferirPresenca(p);
   enviar(p, { t: 'carteira', token, d, ack: ack ?? p.ack });
@@ -241,6 +276,7 @@ function chegada(p) {
   k.chegou = true;
   const g = corridas.get(k.r) || { chegadas: 0, jogadores: 1 }, pos = g.chegadas++;
   p.cart.r++; p.cart.pts += [3, 2, 1][pos] || 0;
+  missoes.chegada(p.cart, pos, g.jogadores);
   if (pos === 0 && g.jogadores >= carteira.VITORIA_MIN) p.cart.w++;
   mandarCarteira(p);
 }
@@ -309,9 +345,10 @@ wss.on('connection', (ws, req) => {
       for (const msg of fechados.values()) enviar(p, { t: 'aviso', msg }); // quem entra depois também vê
       if (carteira.ativa) { p.cart = carteira.abrir(m.carteira, m.antigo, IDS_LOOKS); mandarCarteira(p, 0); }
     } else if (nome && m.t === 'pres' && m.data && typeof m.data === 'object') {
-      if (m.data.r === 0) { p.fila = null; substituir(salas.get(nome), p); }
+      if (m.data.r === 0) { sairFila(salas.get(nome), p); substituir(salas.get(nome), p); }
       presenca(p, m.data);
     }
+    else if (nome && m.t === 'fama') { fama.registrar(p.cart, p.pres); enviar(p, { t: 'fama', lista: fama.top(p.cart && p.cart.id) }); }
     else if (nome && m.t === 'fila') entrarFila(salas.get(nome), p, m.n);
     else if (nome && m.t === 'start') largar(salas.get(nome), p, m.n);
     else if (nome && m.t === 'ganho') ganho(p, m);
@@ -326,7 +363,7 @@ wss.on('connection', (ws, req) => {
     const sala = salas.get(nome);
     if (!sala) return;
     substituir(sala, p);
-    sala.delete(p.id); sala.sujo = true;
+    sala.delete(p.id); sala.sujo = true; if (p.fila) avisarFila(sala);
     if (!sala.size) salas.delete(nome);
   });
 });

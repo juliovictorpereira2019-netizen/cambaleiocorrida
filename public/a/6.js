@@ -28,7 +28,7 @@ function addMsg(name,text,me,sys){
   BUB[name]={t:text,at:performance.now(),until:performance.now()+6000,lines:null};
   if(!isOpen()){
     const f=document.createElement('div');f.className='cf';const b=document.createElement('b');b.textContent=name;b.style.color=hue(name);f.append(b,document.createTextNode(text));
-    feed.appendChild(f);while(feed.children.length>3)feed.removeChild(feed.firstChild);const ms=Math.min(10000,4000+70*String(text).length);f.style.animationDelay='0s,'+(ms-500)+'ms';setTimeout(()=>f.remove(),ms);
+    feed.appendChild(f);while(feed.children.length>4)feed.removeChild(feed.firstChild);setTimeout(()=>f.remove(),8100);
     if(!me){unread++;badge.textContent=unread>9?'9+':unread;badge.hidden=false}
   }
 }
