@@ -8,7 +8,7 @@ const CHEGADA_JUNGLE = 11140;       // x da chegada do Pântano do Jacaré
 const PORT = process.env.PORT || 3000;
 const GRUPO = 5;               // tamanho de cada corrida
 // ===== configuração global (vale para todas as salas; salva em config.json) =====
-const IDS_LOOKS = ['aventureiro', 'guerreiro', 'cavaleiro', 'moletom', 'ruinas', 'arqueiro', 'monstros', 'noturno'].flatMap(n => [n, n + '-f']);
+const IDS_LOOKS = ['aventureiro', 'guerreiro', 'cavaleiro', 'moletom', 'ruinas', 'arqueiro', 'monstros', 'noturno', 'viking', 'jacare', 'onca', 'rena'].flatMap(n => [n, n + '-f']);
 const missoes = require('./missoes');
 const fama = require('./fama');
 const carteira = require('./carteira');
@@ -21,7 +21,7 @@ function limparTitulos(lista) {
     .filter(t => t && /^[\w-]+$/.test(t.id) && !ids.has(t.id) && ids.add(t.id) && t.nome && ['vitorias', 'mortes', 'corridas'].includes(t.tipo)
       && Number.isInteger(t.meta) && t.meta >= 1 && t.meta <= 1000000 && ['comum', 'raro', 'epico', 'lendario'].includes(t.raridade));
 }
-const config = { natal: true, titulos: TITULOS_PADRAO, minimo: 5, recurso: { 98: 'normal', 100: 'normal' }, looks: Object.fromEntries(IDS_LOOKS.map(id => [id, { on: /^(aventureiro|guerreiro|cavaleiro|moletom)/.test(id), tipo: 'lendaria', preco: 100 }])) };
+const config = { natal: true, titulos: TITULOS_PADRAO, minimo: 5, recurso: { 98: 'normal', 100: 'normal' }, looks: Object.fromEntries(IDS_LOOKS.map(id => [id, { on: /^(aventureiro|guerreiro|cavaleiro|moletom|viking|jacare|onca|rena)/.test(id), tipo: 'lendaria', preco: 100 }])) };
 try { const c = JSON.parse(fs.readFileSync(ARQ, 'utf8'));
   if (c.minimo >= 1 && c.minimo <= 5) config.minimo = c.minimo;
   Object.assign(config.recurso, c.recurso || {});
@@ -280,6 +280,15 @@ function chegada(p) {
   if (pos === 0 && g.jogadores >= carteira.VITORIA_MIN) p.cart.w++;
   mandarCarteira(p);
 }
+// kill = poder que acertou um rival real da mesma corrida (no máximo 1 a cada 3 s)
+function contarKill(sala, p, a) {
+  const k = p.corrida;
+  if (!carteira.ativa || !p.cart || !k || !a || a.r !== k.r || a.b || a.to === p.id || Date.now() < k.inicio) return;
+  const alvo = sala && sala.get(a.to);
+  if (!alvo || !alvo.corrida || alvo.corrida.r !== k.r || !(a.i > (k.atk || 0)) || Date.now() - (k.killEm || 0) < 3000) return;
+  k.atk = a.i; k.killEm = Date.now(); p.cart.k = (p.cart.k || 0) + 1;
+  mandarCarteira(p);
+}
 function desistiu(p) {          // saiu no meio da corrida: perde pontos (uma vez só)
   const k = p.corrida, t = k ? Date.now() - k.inicio : 0;
   if (!carteira.ativa || !p.cart || !k || k.chegou || k.puniu || t > 5 * 60000) return;
@@ -346,6 +355,7 @@ wss.on('connection', (ws, req) => {
       if (carteira.ativa) { p.cart = carteira.abrir(m.carteira, m.antigo, IDS_LOOKS); mandarCarteira(p, 0); }
     } else if (nome && m.t === 'pres' && m.data && typeof m.data === 'object') {
       if (m.data.r === 0) { sairFila(salas.get(nome), p); substituir(salas.get(nome), p); }
+      contarKill(salas.get(nome), p, m.data.atk);
       presenca(p, m.data);
     }
     else if (nome && m.t === 'fama') { fama.registrar(p.cart, p.pres); enviar(p, { t: 'fama', lista: fama.top(p.cart && p.cart.id) }); }

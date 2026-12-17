@@ -429,7 +429,7 @@ const pequeno=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerH
 window.abrirChatSemTeclado=()=>{const i=document.getElementById('chi'),b=document.getElementById('chb');if(!i||!b)return;
  i.readOnly=true;b.click();setTimeout(()=>{i.blur();i.readOnly=false},150)};
 document.addEventListener('focusin',e=>{if(e.target.id==='chi'&&pequeno)setTimeout(()=>{if(e.target.closest('.esp-cx'))e.target.scrollIntoView({block:'center'})},350)});
-let fechado=pequeno,auto=false;
+let fechado=true,auto=false;
 document.addEventListener('click',e=>{if(auto||!e.target.closest)return;
  if(e.target.closest('#chp.no-lobby .ch-x'))fechado=true;if(e.target.closest('#chb'))fechado=false},true);
 setInterval(()=>{
@@ -479,23 +479,25 @@ const css=document.createElement('style');css.textContent=`
 #mis{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:#0009;padding:12px;font-family:"Trebuchet MS",sans-serif;color:#fff}
 #mis>div{width:min(360px,100%);max-height:100%;overflow:auto;background:#2a2247;border:3px solid #d9a83c;border-radius:16px;padding:14px}
 #mis p{margin:10px 0;padding:9px;border-radius:10px;background:#ffffff14;font-size:14px}
-#mis button,#mis a,.dc-capa{display:block;box-sizing:border-box;width:100%;margin-top:8px;padding:11px;border:0;border-radius:12px;font:bold 15px "Trebuchet MS",sans-serif;text-align:center;text-decoration:none;cursor:pointer;color:#fff;background:#5865f2}
-#mis button{background:#d9463b}`;
+#mis button{display:block;box-sizing:border-box;width:100%;margin-top:8px;padding:11px;border:0;border-radius:12px;font:bold 15px "Trebuchet MS",sans-serif;text-align:center;text-decoration:none;cursor:pointer;color:#fff;background:#5865f2}
+.dc-menu{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;margin-top:10px;padding:10px 14px;border-radius:16px;background:linear-gradient(135deg,#6b77ff,#4752d9);border-bottom:4px solid #2f379c;color:#fff;text-decoration:none;text-align:left;font-family:"Trebuchet MS",sans-serif}
+.dc-menu i{font-style:normal;font-size:22px;width:40px;height:40px;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:50%}
+.dc-menu b{display:block;font-size:15px}.dc-menu small{display:block;font-size:12px;opacity:.9}
+.dc-menu:active{transform:translateY(2px);border-bottom-width:2px}.dc-menu:focus-visible{outline:3px solid #ffd23f}`;
 document.head.appendChild(css);
 const link=(cls,txt)=>{const a=document.createElement('a');a.className=cls;a.href=DISCORD;a.target='_blank';a.rel='noopener';a.textContent=txt;a.title='Discord do jogo';return a};
 const top=n=>`calc(env(safe-area-inset-top,0px) + ${n}px)`;
 const bt=document.createElement('button');bt.type='button';bt.className='mis-b';bt.textContent='📋';bt.title='Missões diárias';bt.style.top=top(118);bt.hidden=true;
-const dc=link('mis-b','🎮');dc.style.top=top(172);dc.hidden=true;
-const P=document.createElement('div');P.id='mis';P.hidden=true;document.body.append(bt,dc,P);
-const capa=document.getElementById('cpj');if(capa)capa.after(link('dc-capa','🎮 Entrar no Discord do jogo'));
+const P=document.createElement('div');P.id='mis';P.hidden=true;document.body.append(bt,P);
+const mrow=document.getElementById('mrow');if(mrow){const d=link('dc-menu','');d.innerHTML='<i aria-hidden="true">💬</i><span><b>Entre no nosso Discord</b><small>Ache gente para correr e veja as novidades</small></span>';mrow.after(d)}
 let md=null,ativa=false;
 const desenha=()=>{const hoje=new Date(Date.now()-3*3600000).toISOString().slice(0,10),n=md&&md.dia===hoje?md.n:[0,0,0];
  const M=[['Termine 3 corridas',3,20],['Fique entre os 3 primeiros 2 vezes (2+ jogadores)',2,40],['Vença 1 corrida com 3+ jogadores',1,80]];
  P.innerHTML='<div><b>📋 Missões de hoje</b>'+(ativa?M.map((m,i)=>`<p>${n[i]>=m[1]?'✅':'⬜'} ${m[0]}<br><small>${n[i]}/${m[1]} · 🪙 ${m[2]}</small></p>`).join('')+'<small>Complete as três e ganhe mais 🪙 50. Só valem corridas do multiplayer.</small>':'<p>As missões aparecem quando o servidor confirmar sua carteira.</p>')+'<button type="button">Fechar</button></div>';
- P.firstChild.appendChild(link('','🎮 Discord do jogo'));P.querySelector('button').onclick=()=>{P.hidden=true}};
+ P.querySelector('button').onclick=()=>{P.hidden=true}};
 bt.onclick=()=>{desenha();P.hidden=false};
 window.missoesCarteira=d=>{ativa=true;md=d&&d.md;if(!P.hidden)desenha()};
-setInterval(()=>{let lob=false;try{lob=raceSt==='wait'&&lvl<0&&document.getElementById('menu').hidden&&!document.getElementById('cp')}catch(e){}bt.hidden=dc.hidden=!lob},400);
+setInterval(()=>{let lob=false;try{lob=raceSt==='wait'&&lvl<0&&document.getElementById('menu').hidden&&!document.getElementById('cp')}catch(e){}bt.hidden=!lob},400);
 })();
 
 /* ===== HALL DA FAMA (pódio do lobby) ===== */
@@ -504,51 +506,56 @@ const css=document.createElement('style');css.textContent=`
 #fmb{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 120px);z-index:27;padding:11px 18px;border-radius:14px;border:2px solid #ffd36b;background:#8e1f2f;color:#fff;font:bold 15px "Trebuchet MS",sans-serif;white-space:nowrap;cursor:pointer}
 #fmb[hidden],#fm[hidden]{display:none}
 #fm{position:fixed;inset:0;z-index:46;display:flex;align-items:center;justify-content:center;background:#000b;padding:6px;font-family:Verdana,"Trebuchet MS",sans-serif;color:#f3dfae}
-.fm-j{width:min(860px,100%);height:min(440px,100%);display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;box-sizing:border-box;background:#4a3116;border:3px solid #b8892f;border-radius:8px;box-shadow:0 0 0 2px #1f1206}
-.fm-p{display:flex;flex-direction:column;min-height:0;gap:5px}
-.fm-cena{position:relative;flex:1;overflow:hidden;min-height:0;border:2px solid #e0b24c;border-radius:4px;background:radial-gradient(ellipse at 50% 62%,#ffd98a 0,#a3508f 22%,#452064 55%,#1b0b2e)}
-.fm-cena>*{position:absolute}
-.fm-luz{inset:0;background:conic-gradient(from 150deg at 30% -5%,transparent,#fff4 14deg,transparent 28deg),conic-gradient(from 182deg at 70% -5%,transparent,#fff4 14deg,transparent 28deg)}
-.fm-cort{top:0;bottom:0;width:19%;background:repeating-linear-gradient(90deg,#4d0610 0 5px,#b3172c 12px,#4d0610 20px)}
-.fm-e{left:0;clip-path:polygon(0 0,100% 0,62% 30%,42% 62%,80% 100%,0 100%)}.fm-d2{right:0;clip-path:polygon(0 0,100% 0,100% 100%,20% 100%,58% 62%,38% 30%)}
-.fm-chao{left:0;right:0;bottom:0;height:20%;background:repeating-linear-gradient(90deg,#8a1a1a 0 34px,#701212 34px 36px);border-top:3px solid #e0b24c}
-.fm-tit{left:0;right:0;top:4px;height:62px}.fm-tit svg{width:100%;height:100%}
-.fm-cena b{left:0;right:0;top:66px;text-align:center;font-size:34px;font-style:italic;color:#ffe066;text-shadow:0 0 2px #7a2b00,2px 2px 0 #7a2b00,-2px 2px 0 #7a2b00,0 0 14px #ffb52e}
-.fm-circ{left:50%;bottom:8%;width:56%;aspect-ratio:1;transform:translateX(-50%);opacity:.95}
-.fm-cena canvas{left:50%;bottom:11%;height:50%;aspect-ratio:220/260;transform:translateX(-50%)}
-.fm-nome{left:50%;bottom:6px;transform:translateX(-50%);white-space:nowrap;font-weight:700;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000}
-.fm-inf{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:6px;align-items:center;font-size:12px;font-weight:700;color:#ffd96b}
-.fm-inf span{background:#1f1206;border:1px solid #8a6427;border-radius:4px;padding:5px;text-align:center;color:#fff}
-.fm-d{display:flex;flex-direction:column;min-height:0;gap:5px}
-.fm-d button{border:2px solid #e0b24c;border-radius:6px;color:#fff;font:700 12px Verdana,sans-serif;padding:6px 14px;cursor:pointer}
-.fm-ab{display:flex;gap:5px}.fm-ab button{background:linear-gradient(#35b3a0,#146b5f)}.fm-ab button.on{background:linear-gradient(#ffd45a,#c97f10);color:#3a1d00}
-.fm-ab .fm-x{margin-left:auto;background:linear-gradient(#e8553f,#9c1f12)}
-.fm-l{flex:1;overflow:auto;border:2px solid #8a6427;border-radius:4px;background:#5c4120}
-.fm-r{display:grid;grid-template-columns:54px 1fr 90px;align-items:center;padding:0 4px;height:30px;border-bottom:1px solid #3a2710;font-size:12px;text-align:center;cursor:pointer}
-.fm-r:nth-child(odd){background:#6b4c27}
-.fm-r em{font:italic 900 14px "Arial Black",sans-serif;text-shadow:1px 1px 0 #000,-1px 1px 0 #000}
-.fm-r:nth-child(2) em{color:#ffd23f}.fm-r:nth-child(3) em{color:#4fd2ff}.fm-r:nth-child(4) em{color:#7dea5a}.fm-r em{font-style:italic}
-.fm-r.s{background:linear-gradient(#b98a34,#8a5f1c);outline:2px solid #ffe27a;outline-offset:-2px;color:#fff}
-.fm-r.h{position:sticky;top:0;background:#3a2710;color:#ffd96b;font-weight:700;cursor:default;height:26px}
-@media(max-width:600px){.fm-j{grid-template-columns:1fr;grid-template-rows:280px 1fr;height:100%}}`;
+.fm-j{width:min(820px,100%);height:min(440px,100%);display:grid;grid-template-rows:auto 1fr;grid-template-columns:1.1fr 1fr;gap:10px;padding:12px;box-sizing:border-box;background:linear-gradient(#3b2163,#1d0f33);border:3px solid #e0b24c;border-radius:18px}
+.fm-top{grid-column:1/-1;display:flex;align-items:center;gap:8px}.fm-top h2{margin:0 auto 0 0;font:900 22px "Trebuchet MS",sans-serif;color:#ffd96b;white-space:nowrap}
+.fm-top button{border:0;border-radius:10px;background:#ffffff1f;color:#fff;font:700 13px Verdana,sans-serif;padding:9px 12px;cursor:pointer}
+.fm-top button.on{background:#ffd45a;color:#3a1d00}.fm-top .fm-x{background:#d9463b}
+.fm-pod{display:flex;align-items:flex-end;gap:4px;min-height:0;overflow:hidden}
+.fm-lug{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;--a:#c9d2e3;--b:#2c4f9e;--c:#16295a}
+.fm-lug.p1{flex:1.4;--a:#ffd54a;--b:#c2182b;--c:#6d0715;align-self:center}.fm-lug.p3{--a:#e59a5b;--b:#1f7a55;--c:#0d3d2a}
+.fm-trono{position:relative;width:100%;aspect-ratio:1/1.3}
+.fm-trono>*{position:absolute;box-sizing:border-box;font-style:normal}
+.fm-enc{left:13%;right:13%;top:12%;bottom:14%;border:4px solid var(--a);border-radius:50% 50% 8px 8px/34% 34% 8px 8px;background:radial-gradient(circle,var(--a) 2px,transparent 3px) 0 0/18px 18px,linear-gradient(var(--b),var(--c))}
+.fm-trono em{left:0;right:0;top:0;z-index:2;font:900 20px/1.2 "Trebuchet MS",sans-serif;color:var(--a);text-shadow:0 2px 3px #000}.p1 .fm-trono em{font-size:30px}
+.fm-trono canvas{left:12%;width:76%;bottom:14%;z-index:1}
+.fm-ass{left:8%;right:8%;bottom:4%;height:15%;z-index:2;border-top:5px solid var(--a);border-radius:8px;background:linear-gradient(var(--b),var(--c));box-shadow:0 6px 0 -2px var(--a)}
+.fm-br{width:17%;height:30%;bottom:6%;z-index:3;border:3px solid var(--a);border-radius:50% 50% 8px 8px/28% 28% 8px 8px;background:linear-gradient(var(--b),var(--c))}.fm-br.e{left:0}.fm-br.d{right:0}
+.p1 .fm-enc{box-shadow:0 0 26px 6px #ffd54aaa;animation:fmb 1.8s ease-in-out infinite alternate}
+@keyframes fmb{to{box-shadow:0 0 38px 12px #ffd54acc}}@media(prefers-reduced-motion:reduce){.p1 .fm-enc{animation:none}}
+.fm-lug strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:8px;font-size:13px;color:#fff}
+.p1 strong{font-size:17px;color:#ffd54a}.fm-lug small{font:700 12px Verdana,sans-serif;color:var(--a)}
+.fm-l{overflow:auto;min-height:0;border-radius:10px;background:#0004}
+.fm-r{display:grid;grid-template-columns:30px minmax(0,1fr) 58px 40px;gap:4px;align-items:center;padding:0 8px;height:32px;font-size:12px;text-align:center;border-bottom:1px solid #ffffff14}
+.fm-r span:nth-child(2){text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fm-r.s{background:#ffd45a2e;color:#fff;font-weight:700}
+.fm-r.h{position:sticky;top:0;background:#1d0f33;color:#ffd96b;font-weight:700}
+
+.fm-pod{position:relative}.fm-conf{position:absolute;top:-12px;width:7px;height:11px;border-radius:2px;pointer-events:none;z-index:4;animation:fmcai 3s linear infinite}
+@keyframes fmcai{to{top:100%;transform:rotate(540deg)}}
+.fm-lug canvas{animation:fmpula 1.2s ease-in-out infinite}.p2 canvas{animation-delay:.2s}.p3 canvas{animation-delay:.4s}
+@keyframes fmpula{50%{transform:translateY(-7%)}}
+.fm-trono em{animation:fmcoroa 1.4s ease-in-out infinite}@keyframes fmcoroa{50%{transform:scale(1.25) rotate(-8deg)}}
+.p2 .fm-enc,.p3 .fm-enc{animation:fmbri 1.6s ease-in-out infinite alternate}@keyframes fmbri{to{box-shadow:0 0 20px 6px var(--a)}}
+@media(prefers-reduced-motion:reduce){.fm-conf{display:none}.fm-lug canvas,.fm-trono em,.p2 .fm-enc,.p3 .fm-enc{animation:none}}
+@media(max-width:600px){.fm-j{grid-template-columns:1fr;grid-template-rows:auto 250px 1fr;height:100%}.fm-top{flex-wrap:wrap}.fm-top h2{width:100%}}`;
 document.head.appendChild(css);
 const B=document.createElement('button');B.id='fmb';B.type='button';B.textContent='🏆 Entrar no Hall da Fama';B.hidden=true;
 const F=document.createElement('div');F.id='fm';F.hidden=true;
-F.innerHTML='<div class="fm-j"><div class="fm-p"><div class="fm-cena"><i class="fm-luz"></i><i class="fm-chao"></i><i class="fm-cort fm-e"></i><i class="fm-cort fm-d2"></i><div class="fm-tit"><svg viewBox="0 0 300 62"><g fill="#ffcf4a" stroke="#8a4b00"><path d="M70 26Q38 4 6 10Q34 22 72 34Z"/><path d="M66 33Q36 14 15 21Q37 32 69 41Z"/><path d="M62 40Q34 24 24 32Q40 42 66 48Z"/><path d="M58 47Q32 34 33 43Q43 52 63 55Z"/><g transform="translate(300 0) scale(-1 1)"><path d="M70 26Q38 4 6 10Q34 22 72 34Z"/><path d="M66 33Q36 14 15 21Q37 32 69 41Z"/><path d="M62 40Q34 24 24 32Q40 42 66 48Z"/><path d="M58 47Q32 34 33 43Q43 52 63 55Z"/></g></g><text x="150" y="42" text-anchor="middle" font-family="Trebuchet MS,sans-serif" font-weight="900" font-size="28" fill="#fff0b0" stroke="#7a3a00" stroke-width="5" paint-order="stroke">Hall da Fama</text></svg></div><b></b><svg class="fm-circ" viewBox="-50 -50 100 100" fill="none" stroke="#ffd45a" stroke-width="1.6"><circle r="31"/><circle r="26"/><path d="M0-31L27 15.500H-27ZM0 31L27-15.500H-27Z"/><g fill="#ffd45a" stroke="none"><path d="M0-48L5-32L-5-32Z" transform="rotate(0)"/><path d="M0-48L5-32L-5-32Z" transform="rotate(30)"/><path d="M0-48L5-32L-5-32Z" transform="rotate(60)"/><path d="M0-48L5-32L-5-32Z" transform="rotate(90)"/><path d="M0-48L5-32L-5-32Z" transform="rotate(120)"/><path d="M0-48L5-32L-5-32Z" transform="rotate(150)"/><path d="M0-48L5-32L-5-32Z" transform="rotate(180)"/><path d="M0-48L5-32L-5-32Z" transform="rotate(210)"/><path d="M0-48L5-32L-5-32Z" transform="rotate(240)"/><path d="M0-48L5-32L-5-32Z" transform="rotate(270)"/><path d="M0-48L5-32L-5-32Z" transform="rotate(300)"/><path d="M0-48L5-32L-5-32Z" transform="rotate(330)"/></g></svg><canvas width="220" height="260"></canvas><div class="fm-nome"></div></div><div class="fm-inf">Pontos<span class="fm-pts"></span>Vitórias<span class="fm-vit"></span></div></div><div class="fm-d"><div class="fm-ab"><button type="button" data-k="pts" class="on">Pontos</button><button type="button" data-k="w">Vitórias</button><button type="button" class="fm-x">Sair</button></div><div class="fm-l"></div></div></div>';
+F.innerHTML='<div class="fm-j"><div class="fm-top"><h2>🏆 Hall da Fama</h2><button type="button" data-k="w" class="on">Vitórias</button><button type="button" data-k="k">Kills</button><button type="button" class="fm-x">Sair</button></div><div class="fm-pod">'+[2,1,3].map(n=>'<div class="fm-lug p'+n+'"><div class="fm-trono"><i class="fm-enc"></i><em>'+(n===1?'👑':n)+'</em><canvas width="220" height="260"></canvas><i class="fm-ass"></i><i class="fm-br e"></i><i class="fm-br d"></i></div><strong></strong><small></small></div>').join('')+'</div><div class="fm-l"></div></div>';
 document.body.append(B,F);
-const $=q=>F.querySelector(q);let L=[],V=[],sel=0,por='pts';
-const palco=()=>{const j=V[sel],cv=$('canvas');$('.fm-cena b').textContent=j?(sel+1)+'º':'';$('.fm-nome').textContent=j?'★ '+j.nm+' ★':'Ninguém pontuou ainda';
- $('.fm-pts').textContent=j?j.pts:'-';$('.fm-vit').textContent=j?j.w:'-';
- cv.getContext('2d').clearRect(0,0,220,260);if(j)try{drawAv(cv,cleanOutfit(j.o))}catch(e){}
- F.querySelectorAll('.fm-r:not(.h)').forEach((r,i)=>r.classList.toggle('s',i===sel))};
-const linha=(cls,c)=>{const r=document.createElement('div');r.className='fm-r '+cls;c.forEach((t,i)=>{const s=document.createElement(!cls&&!i&&String(t).startsWith('NO')?'em':'span');s.textContent=t;r.appendChild(s)});return r};
-const tabela=()=>{V=[...L].sort((a,b)=>b[por]-a[por]||b.pts-a.pts);const t=$('.fm-l');t.textContent='';t.appendChild(linha('h',['Rank','Nome',por==='pts'?'Pontos':'Vitórias']));
- V.forEach((j,i)=>{const r=linha('',[i<3?'NO:'+(i+1):(i+1)+'º',j.nm+(j.eu?' (você)':''),j[por]]);r.onclick=()=>{sel=i;palco()};t.appendChild(r)});
- sel=Math.max(0,V.findIndex(j=>j.eu));palco()};
+const $=q=>F.querySelector(q);let L=[],V=[],por='w';
+const palco=()=>[1,2,3].forEach(n=>{const j=V[n-1],d=$('.p'+n),cv=d.querySelector('canvas');d.querySelector('strong').textContent=j?j.nm:'Vago';d.querySelector('small').textContent=j?(j[por]||0)+(por==='w'?' vitória':' kill')+((j[por]||0)===1?'':'s'):'';
+ cv.getContext('2d').clearRect(0,0,220,260);cv.style.visibility=j?'':'hidden';if(j)try{drawAv(cv,cleanOutfit(j.o))}catch(e){}});
+const linha=(cls,c)=>{const r=document.createElement('div');r.className='fm-r '+cls;c.forEach(t=>{const s=document.createElement('span');s.textContent=t;r.appendChild(s)});return r};
+const tabela=()=>{V=[...L].sort((a,b)=>(b[por]||0)-(a[por]||0)||(b.w||0)-(a.w||0)||(b.k||0)-(a.k||0));const t=$('.fm-l');t.textContent='';t.appendChild(linha('h',['#','Nome','Vitórias','Kills']));
+ V.slice(0,25).forEach((j,i)=>t.appendChild(linha(j.eu?'s':'',[(i+1)+'º',j.nm+(j.eu?' (você)':''),j.w||0,j.k||0])));
+ if(!V.length)t.appendChild(linha('',['','Ninguém no Hall ainda']));palco()};
 window.famaLista=l=>{L=l||[];tabela()};
 F.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{por=b.dataset.k;F.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b));tabela()});
-window.abrirFama=()=>{F.hidden=false;tabela();window.pedirFama&&window.pedirFama()};
-B.onclick=window.abrirFama;$('.fm-x').onclick=()=>{F.hidden=true};
+window.abrirFama=()=>{F.hidden=false;try{SFX.fama(true)}catch(e){}tabela();window.pedirFama&&window.pedirFama()};
+B.onclick=window.abrirFama;$('.fm-x').onclick=()=>{F.hidden=true;try{SFX.fama(false)}catch(e){}};
+// brilhos caindo no pódio
+const pod=$('.fm-pod');for(let i=0;i<22;i++){const s=document.createElement('b');s.className='fm-conf';s.style.cssText='left:'+(i*37%100)+'%;background:'+['#ffd54a','#ff5a6e','#6ee7a0','#7ec8ff'][i%4]+';animation-delay:-'+(i*.43%3).toFixed(2)+'s';pod.appendChild(s)}
 // o botão aparece quando o personagem chega perto do pódio (x = 868 no lobby)
 setInterval(()=>{let perto=false;try{perto=raceSt==='wait'&&lvl<0&&document.getElementById('menu').hidden&&!document.getElementById('cp')&&Math.abs(R.t.position.x-PODX)<130}catch(e){}B.hidden=!perto||!F.hidden},250);
 })();
