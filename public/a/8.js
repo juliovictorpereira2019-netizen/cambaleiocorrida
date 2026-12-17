@@ -381,8 +381,8 @@ $('.esp-mi').onclick=()=>{E.classList.add('min');chatSala(false)};
 $('.esp-p').onclick=()=>{E.classList.remove('min');chatSala(true)};
 // o chat entra na sala (embaixo à esquerda) e volta ao lugar quando ela fecha
 const chatSala=on=>{const p=document.getElementById('chp'),w=document.getElementById('chw'),cx=$('.esp-cx');if(!p||!w)return;
- if(on){if(p.parentNode!==cx){cx.appendChild(p);p.classList.add('na-sala')}
-  if(p.hidden){window.abrirChatSemTeclado()}}
+ if(on){if(p.parentNode!==cx){cx.appendChild(p);p.classList.add('na-sala');
+  if(p.hidden){window.abrirChatSemTeclado()}}}
  else if(p.parentNode===cx){const x=p.querySelector('.ch-x');if(x)x.click();p.classList.remove('na-sala');w.appendChild(p)}};
 $('.esp-sair').onclick=()=>{chatSala(false);E.hidden=true;E.classList.remove('min');if(window.sairEspera)window.sairEspera()};
 // som da contagem (respeita o mudo e o volume do jogo)
@@ -413,6 +413,10 @@ window.salaEspera=m=>{
 /* ===== o mesmo chat, fixo no lobby ===== */
 (function(){
 const css=document.createElement('style');css.textContent=`
+#chw.no-mapa #chf{position:fixed;left:8px;right:auto;top:34%;bottom:auto;width:min(330px,42vw);display:flex;flex-direction:column;align-items:flex-start;gap:2px;pointer-events:none}
+#chw.no-mapa #chf .cf{display:block;opacity:1;animation:none;background:none;border:0;box-shadow:none;padding:0;margin:0;max-width:100%;color:#fff;font:700 13px/1.35 sans-serif;text-shadow:0 0 2px #000,1px 1px 2px #000;overflow-wrap:anywhere}
+#chw.no-mapa #chf .cf b{margin-right:5px}#chw.no-mapa #chf .cf b::before{content:"[Sala] ";color:#5dff7a}#chw.no-mapa #chf .cf b::after{content:":"}
+#chw:not(.no-mapa) #chf .velha{display:none}#chb.on~#chf{display:none}
 #chp.na-sala.no-lobby{position:fixed;left:10px;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(360px,calc(100vw - 20px))}
 #chp.na-sala.no-lobby .ch-x{display:block}#chp.na-sala[hidden]{display:none}
 @media(pointer:coarse){#chp.na-sala.no-lobby{bottom:calc(env(safe-area-inset-bottom,0px) + 110px);width:min(300px,70vw);height:min(170px,40vh)}
@@ -438,8 +442,12 @@ setInterval(()=>{
  const cp=document.getElementById('cp'),abertura=!!cp&&cp.getClientRects().length>0&&getComputedStyle(cp).visibility!=='hidden';
  let lob=false;try{lob=!abertura&&raceSt==='wait'&&lvl<0&&document.getElementById('menu').hidden&&document.getElementById('wp').hidden&&!document.getElementById('chw').hidden}catch(e){}
  const naEspera=esp&&!esp.hidden&&!esp.classList.contains('min');
- if(lob&&!naEspera){p.classList.add('na-sala','no-lobby');
-  if(p.hidden&&!fechado){auto=true;window.abrirChatSemTeclado();auto=false}}
+ let mapa=false;try{mapa=lvl>=0}catch(e){}
+ const w=document.getElementById('chw');
+ // saiu do mapa: o chat volta fechado
+ if(w.classList.contains('no-mapa')&&!mapa&&!p.hidden)p.querySelector('.ch-x').click();
+ w.classList.toggle('no-mapa',mapa);
+ if(lob&&!naEspera){p.classList.add('na-sala','no-lobby');}
  else if(p.classList.contains('no-lobby')){p.classList.remove('no-lobby');
   if(!naEspera){p.classList.remove('na-sala');if(!p.hidden){auto=true;p.querySelector('.ch-x').click();auto=false}}}
 },300);
@@ -578,10 +586,11 @@ const palco=(fim)=>{const j=V[sel],cv=$('.fm-palco canvas'),p=$('.fm-pos');parar
  cv.getContext('2d').clearRect(0,0,220,260);cv.style.visibility=j?'':'hidden';cv.style.opacity=1;cv.style.animation='none';
  if(!j)return;
  let o;try{o=cleanOutfit(j.o)}catch(e){return}
- if(sel>2||calmo){void cv.offsetWidth;cv.style.animation='';try{drawAv(cv,o)}catch(e){}if(fim)fim();return}
+ if(sel>2){void cv.offsetWidth;cv.style.animation='';try{drawAv(cv,o)}catch(e){}if(fim)fim();return}
  const lugar=sel,ini=performance.now();
  const passo=agora=>{if(F.hidden)return;const t=Math.max(0,(agora-ini)/1000);
   if(fim&&t>3.1){fim();return}
+  if(calmo&&t>3.1){anim=0;cv.style.transform='';drawAv(cv,o);return}
   try{quadro(cv,o,lugar,t)}catch(e){return}
   anim=requestAnimationFrame(passo)};
  passo(ini)};
@@ -613,3 +622,29 @@ setInterval(()=>{const esconde=!F.hidden||!perto();if(B.hidden!==esconde)B.hidde
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!F.hidden)$('.fm-x').click();else if((e.code==='Enter'||e.code==='NumpadEnter')&&F.hidden&&perto()){e.preventDefault();window.abrirFama()}});
 })();
 window.pedirFama=()=>{try{RM.fama()}catch(e){}};
+
+/* ===== HUD enxuto: menu ☰ e lobby limpo ===== */
+(()=>{
+const s=document.createElement('style'),t=n=>'top:calc(env(safe-area-inset-top,0px) + '+n+'px)!important';
+const pos=(q,r,n)=>q+'{position:fixed!important;left:auto!important;bottom:auto!important;right:calc(env(safe-area-inset-right,0px) + '+r+'px)!important;'+t(n)+';margin:0!important}';
+s.textContent=pos('#hmb',14,10)+pos('#chb',70,10)+pos('#mb',14,64)+pos('#prb',14,118)+pos('#hb',14,172)+pos('#ttb',14,226)+pos('.mis-b',14,280)
++'#hmb{z-index:6;width:46px;height:46px;border-radius:13px;border:2px solid var(--hborda);background:var(--hbg);color:#ffe9b0;font-size:22px;cursor:pointer}#hmb[hidden]{display:none}'
++'body:not(.hud-aberto) :is(#mb,#prb,#hb,#ttb,.mis-b){display:none!important}'
++'body.no-lob #hud :is(#lv,#hh){display:none}body.no-lob #hnm{align-self:center}'
++'@media(pointer:coarse){#hud #lv{display:none}}';
+document.head.appendChild(s);
+const b=document.createElement('button');b.id='hmb';b.type='button';b.textContent='☰';b.setAttribute('aria-label','Mais opções');document.body.appendChild(b);
+b.onclick=()=>{b.blur();document.body.classList.toggle('hud-aberto')};
+document.addEventListener('click',e=>{if(e.target!==b)document.body.classList.remove('hud-aberto')});
+setInterval(()=>{try{const m=document.getElementById('menu'),c=document.getElementById('cp');
+ b.hidden=!m.hidden||!!(c&&c.getClientRects().length);
+ document.body.classList.toggle('no-lob',lvl<0)}catch(e){}},300);
+})();
+
+/* ===== ícones: mão e baladeira ===== */
+(()=>{
+const svg=d=>'<svg viewBox="0 0 48 48" width="44" height="44" style="pointer-events:none;display:block;margin:auto;flex:none" stroke="#2a1511" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">'+d+'</svg>';
+const mao='<path fill="#ffcf9e" d="M14 27V13a3 3 0 0 1 6 0v9V9a3 3 0 0 1 6 0v13V11a3 3 0 0 1 6 0v12v-7a3 3 0 0 1 6 0v14c0 8-5 14-13 14-6 0-9-3-12-8l-6-9c-2-3 2-6 4-4z"/><path fill="#ffd23f" d="M17 40h17v5H17z"/>';
+const balad='<path fill="none" stroke-width="9" d="M24 44V30M12 12q0 17 12 18q12-1 12-18"/><path fill="none" stroke="#c98a4b" stroke-width="4.5" d="M24 44V30M12 12q0 17 12 18q12-1 12-18"/><path fill="none" stroke="#e0334c" stroke-width="3" d="M12 12L22 21M36 12L26 21"/><ellipse fill="#b9c0cc" cx="24" cy="20" rx="6.5" ry="5"/>';
+for(const [id,d] of [['bg',mao],['bp',balad]]){const b=document.getElementById(id);if(b){b.style.padding="0";b.innerHTML=svg(d)}}
+})();

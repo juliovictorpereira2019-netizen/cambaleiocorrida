@@ -26,10 +26,10 @@ function addMsg(name,text,me,sys){
   if(near||me)list.scrollTop=list.scrollHeight;
   if(sys)return;
   BUB[name]={t:text,at:performance.now(),until:performance.now()+6000,lines:null};
-  if(!isOpen()){
+  {
     const f=document.createElement('div');f.className='cf';const b=document.createElement('b');b.textContent=name;b.style.color=hue(name);f.append(b,document.createTextNode(text));
-    feed.appendChild(f);while(feed.children.length>4)feed.removeChild(feed.firstChild);setTimeout(()=>f.remove(),8100);
-    if(!me){unread++;badge.textContent=unread>9?'9+':unread;badge.hidden=false}
+    feed.appendChild(f);while(feed.children.length>6)feed.removeChild(feed.firstChild);setTimeout(()=>f.classList.add('velha'),8100);
+    if(!me&&!isOpen()){unread++;badge.textContent=unread>9?'9+':unread;badge.hidden=false}
   }
 }
 function send(raw){
@@ -45,7 +45,7 @@ function send(raw){
   return true;
 }
 function open(focus){
-  pan.hidden=false;btn.classList.add('on');unread=0;badge.hidden=true;feed.innerHTML='';
+  pan.hidden=false;btn.classList.add('on');unread=0;badge.hidden=true;
   try{for(const k in keys)keys[k]=0}catch(e){}
   try{btn.blur();}catch(e){}
   list.scrollTop=list.scrollHeight;
