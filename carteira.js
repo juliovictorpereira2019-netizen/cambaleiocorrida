@@ -18,7 +18,7 @@ setInterval(() => { if (mudou) { mudou = false; fs.writeFile(ARQ, JSON.stringify
 
 const assinar = texto => crypto.createHmac('sha256', SEGREDO).update(texto).digest('base64url');
 function selar(c) {
-  c.v++; versoes[c.id] = c.v; mudou = true;
+  c.v++; versoes[c.id] = JSON.parse(JSON.stringify(c)); mudou = true;
   const texto = Buffer.from(JSON.stringify(c)).toString('base64url');
   return texto + '.' + assinar(texto);
 }
@@ -30,7 +30,10 @@ function abrir(token, antigo, idsLooks) {
     const [texto, selo] = token.split('.');
     const certo = Buffer.from(assinar(texto || '')), veio = Buffer.from(selo || '');
     if (certo.length === veio.length && crypto.timingSafeEqual(certo, veio)) {
-      try { const c = JSON.parse(Buffer.from(texto, 'base64url')); if (!(versoes[c.id] > c.v)) return c; } catch (e) {}
+      try { const c = JSON.parse(Buffer.from(texto, 'base64url')); const u = versoes[c.id], uv = u && typeof u === 'object' ? u.v : u;
+        if (!(uv > c.v)) return c;
+        if (typeof u === 'object') return JSON.parse(JSON.stringify(u));
+      } catch (e) {}
     }
   }
   const c = nova();

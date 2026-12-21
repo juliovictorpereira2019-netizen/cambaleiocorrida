@@ -41,7 +41,7 @@ const TEMPO_MINIMO = 8000;     // chegada mais rápida que isso é recusada
 const MAPAS = [1, 2, 3, 4, 5, 6, 98, 99, 100];
 const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 // só estes arquivos podem ser baixados
-const FILES = Object.fromEntries(['index.html', 'a/1.css', 'a/2.css', 'a/3.js', 'a/4.js', 'a/5.js', 'a/6.js', 'a/7.js', 'a/8.js']
+const FILES = Object.fromEntries(['index.html', 'a/1.css', 'a/2.css', 'a/3.js', 'a/4.js', 'a/5.js', 'a/6.js', 'a/7.js', 'a/8.js', 'a/dev.js', 'a/pantano.js']
   .map(f => [f === 'index.html' ? '/' : '/' + f, [f, TIPOS[f.split('.').pop()]]]));
 
 const server = http.createServer((req, res) => {
