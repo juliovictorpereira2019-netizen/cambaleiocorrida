@@ -904,7 +904,7 @@ function sentar(m,px,py,dir){const A=[-dir*m.dx,-m.lift],ln=m.lean||0,Hx=px,Hy=p
  if(m.rein){const rr=mp(m.rein[0],m.rein[1]);m.rx=rr[0];m.ry=rr[1]}
  m.sh=29.5*(1-m.ts);m.hdx=dir*m.hf;m.hdy=34*(1-m.ts)-(m.hs-1)*6;
  m.tronco=()=>{cx.translate(0,17);cx.scale(1,m.ts);cx.translate(0,-17)};
- curSit=m}
+ m.px=px;curSit=m}
 // camadas (de trás pra frente): perna de trás (escondida pelo corpo da montaria) -> montaria (o braço de trás passa atrás do pescoço/cabeça) -> tronco -> perna da frente -> braço da frente -> cabeça
 function montar(id,x,y,ink,dir,bl,pc,sc,st,ba,sk,fa){const m=mountSit(id);
  if(m){const base=cx.getTransform?cx.getTransform():null,pf=/^#[0-9a-f]{6}$/i.test(pc)?mC(pc,-.3):pc,
@@ -916,7 +916,7 @@ function montar(id,x,y,ink,dir,bl,pc,sc,st,ba,sk,fa){const m=mountSit(id);
  if(m)sentar(m,x,y,dir);
  return m}
 // braços para a frente, nas rédeas
-function bracoSentado(b,dir,col,far){const m=curSit;if(!m)return;const[a0,b0]=pontas(b,7,24),sx=a0*.3,sy=b0+1+m.sh;
+function bracoSentado(b,dir,col,far){const m=curSit;if(!m)return;const[a0,b0]=pontas(b,7,24),sx=m.px+(a0-m.px)*.3,sy=b0+1+m.sh;
  let tx=m.hx+(far?dir*m.fo[0]:0),ty=m.hy+(far?m.fo[1]:.5),dx=tx-sx,dy=ty-sy,d=Math.hypot(dx,dy)||1;const L=11.8,mx=2*L-.8;
  if(d>mx){tx=sx+dx/d*mx;ty=sy+dy/d*mx;dx=tx-sx;dy=ty-sy;d=mx}
  const a=d/2,h=Math.sqrt(Math.max(0,L*L-a*a)),ux=dx/d,uy=dy/d;let qx=-uy,qy=ux;if(qy<0){qx=-qx;qy=-qy}
