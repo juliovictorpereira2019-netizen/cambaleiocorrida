@@ -1,9 +1,10 @@
 // ===== MAPA 101: Em Construção (deserto, sem animais) =====
 // Pegue o snorkel, mergulhe e empurre a caixa até a balança. Ela sobe e vira degrau.
 const OBRA=101;
-LV[OBRA]={th:1,p:[[0,400,900],[1800,220,700]],wt:[[900,400,900,460]],
- it:[[520,370,'snorkel']],g:[2300,220]};
-const EC={fundo:860,prato:1720,lado:120,cimaY:370,min:1050};
+LV[OBRA]={th:1,p:[[0,400,900],[1800,250,700]],wt:[[900,400,900,460]],
+ it:[[520,370,'snorkel']],g:[2300,250]};
+['lv','sp','cr','sw','cs','cl','ro','lb','lev','gt','sg','pr','bd','ch','tn','hl','lg','cu','bu','ht','cb','rk','ms','co','fi'].forEach(k=>LV[OBRA][k]=LV[OBRA][k]||[]);
+const EC={fundo:860,prato:1720,lado:120,cimaY:420,min:1050};
 let ecCx=null,ecPrato=null,ecSobe=false;
 
 const ecLoad=load;
@@ -11,12 +12,14 @@ load=function(n){
  ecLoad(n);ecCx=ecPrato=null;ecSobe=false;
  if(n!==OBRA)return;
  const solido=(x,y,w,h)=>{const b=Bodies.rectangle(x+w/2,y+h/2,w,h,{isStatic:true,friction:.8});b.label='solid';Composite.add(world,b)};
- solido(840,590,60,480);solido(1800,410,60,660); // paredes da piscina
- ecCx=Bodies.rectangle(1180,EC.fundo-61,EC.lado,EC.lado,{density:.0005,friction:.05,frictionStatic:.05,frictionAir:.08,inertia:Infinity});
+ solido(840,590,60,480);solido(1800,440,60,630); // paredes da piscina
+ Composite.allBodies(world).forEach(b=>{if(b.label==='solid'&&Math.abs(b.bounds.min.x-1800)<2)b.plugin={muro:1}}); // não dá pra escalar a parede
+ ecCx=Bodies.rectangle(1180,EC.fundo-61,EC.lado,EC.lado,{density:.0003,friction:.02,frictionStatic:.02,frictionAir:.05,inertia:Infinity});
  ecCx.label='ec_caixa';Composite.add(world,ecCx);
 };
 
 Events.on(engine,'beforeUpdate',()=>{
+ if(lvl===OBRA)bots.length=0; // mapa em teste: sem robôs
  if(lvl!==OBRA||!ecCx)return;
  let {x,y}=ecCx.position;
  if(!ecSobe){
@@ -39,7 +42,7 @@ drawBoxes=function(ink){
  const q=(x,y,w,h,cor)=>{cx.fillStyle=cor;cx.fillRect(x,y,w,h);cx.strokeRect(x,y,w,h)};
  const {x,y}=ecCx.position,py=ecSobe?y+60:EC.fundo-10;
  cx.save();cx.strokeStyle=ink;cx.lineWidth=4;
- q(840,590,60,480,'#a86f38');q(1800,410,60,660,'#a86f38');q(900,EC.fundo,900,200,'#c28a4a');
+ q(840,590,60,480,'#a86f38');q(1800,440,60,630,'#a86f38');q(900,EC.fundo,900,200,'#c28a4a');
  // roldanas e contrapeso: o peso desce quando o prato sobe
  const peso=300+(EC.fundo-10-py);
  cx.beginPath();cx.moveTo(EC.prato,py);cx.lineTo(EC.prato,130);cx.lineTo(1880,130);cx.lineTo(1880,Math.min(peso,190));cx.stroke();
