@@ -1,7 +1,9 @@
 // Reforma do Pântano do Jacaré (mapa 100). Nada aqui afeta os outros mapas.
 window.PGO = { g: 0 }; window.PF = () => fr - (PGO.g || fr);
+// outros jogadores da corrida, com a posição que o jogo já desenha
+const outros = fn => peersNow().forEach(q => { const g = !q.isMe && q.presence && q.presence.pant && q.presence.pant.r === raceId && ghosts[q.peer]; if (g && g.cur) fn(q.presence.pant, g.cur); });
 (() => {
-const INK = '#14180c', TORAS = [{ x: 5290, f: 0 }];
+const INK = '#14180c', TORAS = [];   // a tora na corda saiu: ali agora ficam os troncos de mola
 const REGIOES = [[520,'Entrada do pântano','#9fd66a'],[1400,'Primeira travessia','#7fd0c0'],[2650,'Lago dos jacarés','#d9c85a'],[4270,'Raízes e toras','#c99a5a'],[6150,'Floresta de cipós','#6fcf7a'],[7440,'Área das armadilhas','#ff8a4a'],[8600,'Travessia final','#8ab8ff'],[10000,'Reta final','#ffd23f']];
 const elipse = (x, y, a, b, c, r) => { cx.fillStyle = c; cx.beginPath(); cx.ellipse(x, y, a, b, r || 0, 0, 7); cx.fill(); };
 const linha = (p, l, c) => { cx.strokeStyle = c; cx.lineWidth = l; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(p[0], p[1]); cx.quadraticCurveTo(p[2], p[3], p[4], p[5]); cx.stroke(); };
@@ -195,7 +197,20 @@ drawGhosts = function (ink) {
 const INK = '#14180c', CORTE = 8600, B = { x: 8700, w: 160, topo: 170 }, M = { x: 9500, w: 700, topo: -180 };
 const POCO = B.x + B.w, ALAV = 8930, MASC = 9420, CHEIO = M.topo - 16;
 let on = false, nivel = 400, afog = 0, feito = false;
-const reset = () => { on = false; nivel = 400; afog = 0; };
+// efeitos da travessia: bolhas/respingos (fx), máscara voando até o rosto (pego) e posição da alavanca (lev)
+let fx = [], pego = -99, lev = -1, molhado = false, tr = null;
+// t0 = hora em que a alavanca foi puxada nesta corrida (vale para todos); não zera quando o jogador morre
+const ESPERA = 5, SOBE = 108;                 // segundos de contagem e velocidade da água (px por segundo)
+let t0 = 0, corrida = null, seg = 0, boiaAte = -1, boiaDe = -1, temBoia = false, enviado = '';
+const reset = () => { on = false; nivel = 400; afog = 0; fx = []; pego = -99; lev = -1; molhado = false; temBoia = false; boiaAte = -1; };
+const puxar = eu => {
+  t0 = Date.now(); seg = 0; SFX.play('alavanca');
+  tm = (eu ? '🕹️ Alavanca puxada!' : '🕹️ Um jogador puxou a alavanca!') + (acc.snorkel ? ' Prepare-se!' : ' Pegue a MÁSCARA!'); tt = 180;
+};
+const contando = () => t0 && Date.now() - t0 < ESPERA * 1000;
+const rival = q => !q.isMe && q.presence && q.presence.pant && q.presence.pant.r === raceId;
+const solta = (t, x, y, vx, vy, vida, r) => { if (fx.length < 160) fx.push({ t, x, y, vx, vy, v: vida, max: vida, r }); };
+const respingo = (x, y, n) => { for (let i = 0; i < n; i++) solta('g', x + Math.random() * 30 - 15, y, Math.random() * 5 - 2.5, -2 - Math.random() * 4, 34, 2 + Math.random() * 2.5); };
 const limpar = () => {
   const L = LV[100]; if (feito || !L) return; feito = true;
   const antes = a => a[0] < CORTE;
@@ -219,19 +234,87 @@ shortTick = function (now) {
   _st(now);
   if (lvl !== 100 || !R) return;
   boxes = boxes.filter(b => b.x < CORTE || b.x > 10300);
+  if (raceId !== corrida || raceSt !== 'go') { corrida = raceId; t0 = 0; }
+  if (raceSt === 'go' && !t0 && peersNow().some(q => rival(q) && q.presence.pant.ag)) puxar(false);
+  // o que os outros precisam saber: máscara, boia e alavanca
+  const est = { r: raceId, m: acc.snorkel && st === 'play' ? 1 : 0, b: temBoia && st === 'play' ? 1 : 0, ag: t0 ? 1 : 0 }, sig = JSON.stringify(est);
+  if (raceSt === 'go' && sig !== enviado) { enviado = sig; pres({ pant: est }); }
   if (st !== 'play' || raceSt !== 'go') { if (raceSt !== 'go') reset(); return; }
   const p = R.t.position;
   if (p.x > CORTE && p.x < M.x) jetT = 0;                    // jetpack não passa por cima do desafio
   if (Math.abs(p.x - (B.x - 10)) < 30) stam = 100;
-  if (!acc.snorkel && Math.abs(p.x - MASC) < 34 && p.y > 320) { acc.snorkel = 1; SFX.play('key'); tm = '🤿 Máscara de mergulho! Agora puxe a alavanca.'; tt = 160; updHud(); }
-  if (!on && Math.abs(p.x - ALAV) < 30 && p.y > 310) { on = true; SFX.play('splash'); tm = acc.snorkel ? '🌊 A água vai subir! Segure PULAR para nadar.' : '⚠️ A água vai subir! Pegue a MÁSCARA!'; tt = 200; }
-  if (on && nivel > CHEIO) nivel = Math.max(CHEIO, nivel - 1.8);
-  const naAgua = on && p.x > (p.y < B.topo ? B.x : POCO) && p.x < M.x && p.y > nivel - 14;
-  if (naAgua) {
-    jrVel(null, R.t.velocity.y * .88 + (nivel + 6 - p.y) * .014 - (puloTecla() ? .7 : 0)); ground = fr; air = 70;
-    if (!acc.snorkel && nivel < 340) { tm = '🫧 Sem máscara! Corra para pegar!'; tt = 30; if (++afog > 240) { afog = 0; die('🤿 Sem a máscara de mergulho você se afogou!'); } }
+  if (!acc.snorkel && Math.abs(p.x - MASC) < 34 && p.y > 320) {
+    acc.snorkel = 1; pego = fr; afog = 0; SFX.play('key'); tm = on ? '🤿 Máscara colocada! Segure PULAR para subir.' : '🤿 Máscara de mergulho! Agora puxe a alavanca.'; tt = 160; updHud();
+    for (let i = 0; i < 18; i++) solta('e', MASC, 375, Math.cos(i * .35) * 3.5, Math.sin(i * .35) * 3.5, 30, 3);
   }
+  if (!t0 && Math.abs(p.x - ALAV) < 30 && p.y > 310) puxar(true);
+  if (contando()) {
+    const n = Math.ceil(ESPERA - (Date.now() - t0) / 1000);
+    if (n !== seg) { seg = n; SFX.play('beep'); }
+  }
+  const antes = on;
+  on = !!t0 && !contando();
+  if (on && !antes) { SFX.play('splash'); tm = acc.snorkel ? '🌊 A água está subindo! Segure PULAR para nadar.' : '⚠️ A água está subindo! Pegue a MÁSCARA!'; tt = 160; }
+  // a altura vem do relógio, então quem morreu volta vendo a água no mesmo ponto
+  nivel = on ? Math.max(CHEIO, 400 - ((Date.now() - t0) / 1000 - ESPERA) * SOBE) : 400;
+  const naAgua = on && p.x > (p.y < B.topo ? B.x : POCO) && p.x < M.x && p.y > nivel - 14;
+  if (naAgua !== molhado) { molhado = naAgua; if (on) { respingo(p.x, nivel, 14); SFX.play('splash'); } }
+  if (naAgua && acc.snorkel) {
+    const sobe = puloTecla();
+    jrVel(null, R.t.velocity.y * .88 + (nivel + 6 - p.y) * .014 - (sobe ? .7 : 0)); ground = fr; air = 70;
+    // braçadas e pernadas (os outros jogadores também veem, pois a posição é enviada)
+    const forca = sobe || Math.abs(R.t.velocity.x) > .8 ? 1.3 : .5, passo = Math.sin(fr * .3) * forca;
+    [[R.ll, 1], [R.lr, -1], [R.al, -1], [R.ar, 1]].forEach(([q, d]) => Matter.Body.setVelocity(q, { x: q.velocity.x + passo * d, y: q.velocity.y }));
+    if (fr % (sobe ? 7 : 20) === 0) solta('b', p.x + 9, p.y - 48, Math.random() - .5, -1.2, 70, 2.5 + Math.random() * 3);
+    if (fr % 9 === 0 && p.y - nivel < 30) respingo(p.x, nivel, 2);
+  } else if (naAgua) {
+    // sem a máscara não sobe: a água só freia, e se cobrir a cabeça o fôlego acaba
+    jrVel(R.t.velocity.x * .98, R.t.velocity.y * .94);
+    if (nivel < p.y - 36) {
+      if (++afog > 300) { afog = 0; die('🤿 Sem a máscara de mergulho você se afogou!'); }
+      else { tm = '🫧 Pegue a MÁSCARA para subir! Fôlego: ' + Math.ceil((300 - afog) / 60) + ' s'; tt = 2; }
+      if (fr % 8 === 0) solta('b', p.x + Math.random() * 10 - 5, p.y - 30, Math.random() - .5, -1.4, 60, 3 + Math.random() * 3);
+    } else afog = 0;
+  }
+  if (!naAgua) afog = 0;
+  // boia: infla ao entrar na água com a máscara e estoura um pouco depois de sair
+  if (naAgua && acc.snorkel) { if (!temBoia) { temBoia = true; boiaDe = fr; SFX.play('spring'); } boiaAte = fr + 45; }
+  else if (temBoia && fr > boiaAte) { temBoia = false; SFX.play('splash'); for (let i = 0; i < 16; i++) solta(i % 2 ? 'e' : 'b', p.x + Math.cos(i * .39) * 22, p.y + 6 + Math.sin(i * .39) * 9, Math.cos(i * .39) * 3, Math.sin(i * .39) * 3 - 1, 28, 3); }
+  // bolhas do fundo e da boca do cano enquanto a água sobe
+  if (on && nivel < 390 && fr % 6 === 0) solta('b', POCO + Math.random() * (M.x - POCO), 398, 0, -.8 - Math.random(), 110, 1.5 + Math.random() * 2.5);
+  if (on && nivel > 285 && fr % 3 === 0) respingo(POCO + 48, Math.min(nivel, 398), 1);
+  fx = fx.filter(q => {
+    q.x += q.vx; q.y += q.vy; q.v--;
+    if (q.t === 'b') { q.x += Math.sin((fr + q.max * q.r) * .15) * .6; if (q.y < nivel && q.max > 30) return false; }
+    else if (q.t === 'g') q.vy += .28;
+    else { q.vx *= .92; q.vy *= .92; }
+    return q.v > 0;
+  });
 };
+// máscara com tubo, usada no item, no voo até o rosto e na cabeça do boneco
+const mascara = () => {
+  cx.lineJoin = 'round'; cx.lineCap = 'round';
+  cx.beginPath(); cx.moveTo(10, 8); cx.quadraticCurveTo(15, 8, 14, 0); cx.lineTo(14, -20); cx.strokeStyle = INK; cx.lineWidth = 7; cx.stroke(); cx.strokeStyle = '#ffb52e'; cx.lineWidth = 3.5; cx.stroke();
+  cx.fillStyle = '#ff5a3d'; cx.fillRect(11.5, -24, 5, 5);
+  cx.strokeStyle = INK; cx.lineWidth = 2.5; cx.fillStyle = '#1f7fb0'; cx.beginPath(); cx.roundRect(-12, -7, 24, 13, 6); cx.fill(); cx.stroke();
+  cx.fillStyle = 'rgba(190,240,252,.92)'; cx.beginPath(); cx.roundRect(-9, -4.5, 8, 8, 3); cx.roundRect(1, -4.5, 8, 8, 3); cx.fill();
+  cx.strokeStyle = '#fff'; cx.lineWidth = 1.5; const br = fr % 90 / 90 * 22 - 11; cx.beginPath(); cx.moveTo(br, -4); cx.lineTo(br - 3, 3); cx.stroke();
+};
+// boia em volta da cintura: metade de trás antes do boneco e metade da frente depois
+const boia = (x, y, frente, esc) => {
+  cx.save(); cx.translate(x, y + 7 + Math.sin(fr * .12) * 1.5); cx.rotate(Math.sin(fr * .08) * .1); cx.scale(esc, esc); cx.lineCap = 'butt';
+  const arco = () => { cx.beginPath(); cx.ellipse(0, 0, 22, 9, 0, frente ? 0 : Math.PI, frente ? Math.PI : Math.PI * 2); };
+  arco(); cx.strokeStyle = INK; cx.lineWidth = 14; cx.stroke(); cx.strokeStyle = '#fff'; cx.lineWidth = 9; cx.stroke();
+  cx.setLineDash([9, 9]); cx.strokeStyle = '#e8402c'; cx.stroke(); cx.setLineDash([]); cx.restore();
+};
+const inflar = () => { const k = Math.min(1, (fr - boiaDe) / 18); return k < 1 ? k + Math.sin(k * Math.PI) * .35 : 1; };
+// outros jogadores da corrida, com a posição que o jogo já desenha
+const particulas = () => fx.forEach(q => {
+  const a = Math.min(1, q.v / 15);
+  cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7);
+  if (q.t === 'b') { cx.strokeStyle = 'rgba(230,255,255,' + .85 * a + ')'; cx.lineWidth = 1.5; cx.stroke(); }
+  else { cx.fillStyle = q.t === 'g' ? 'rgba(200,245,255,' + a + ')' : 'rgba(255,230,110,' + a + ')'; cx.fill(); }
+});
 const ret = (x, y, w, h, c) => { cx.fillStyle = c; cx.fillRect(x, y, w, h); cx.strokeRect(x, y, w, h); };
 const bloco = o => {
   ret(o.x, o.topo, o.w, 402 - o.topo, '#80483a');
@@ -240,6 +323,11 @@ const bloco = o => {
 };
 const _dg = drawGhosts;
 drawGhosts = function (ink) {
+  if (lvl === 100 && R && raceSt === 'go') {
+    cx.save(); outros((e, c) => { if (e.b) boia(c[12], c[13], false, 1); });
+    if (temBoia && st === 'play') boia(R.t.position.x, R.t.position.y, false, inflar());
+    cx.restore();
+  }
   _dg(ink);
   if (lvl !== 100 || !R || (raceSt !== 'go' && raceSt !== 'count')) return;
   const p = R.t.position; if (p.x < CORTE - 900 || p.x > M.x + M.w + 900) return;
@@ -249,22 +337,194 @@ drawGhosts = function (ink) {
   cx.lineWidth = 34; cx.beginPath(); cx.moveTo(POCO, 225); cx.quadraticCurveTo(POCO + 48, 225, POCO + 48, 280); cx.stroke(); cx.strokeStyle = '#3f93b0'; cx.lineWidth = 28; cx.stroke(); cx.strokeStyle = INK; cx.lineWidth = 3;
   if (on && nivel > 285) { cx.fillStyle = 'rgba(140,220,240,.75)'; cx.fillRect(POCO + 37, 282, 22, Math.max(0, nivel - 282)); }
   // alavanca
-  const ax = on ? 26 : -26; cx.lineWidth = 7; cx.beginPath(); cx.moveTo(ALAV, 396); cx.lineTo(ALAV + ax, 346); cx.stroke(); cx.lineWidth = 3;
-  ret(ALAV - 24, 388, 48, 14, '#3f93b0'); cx.fillStyle = on ? '#4fd14f' : '#e0334c'; cx.beginPath(); cx.arc(ALAV + ax, 342, 12, 0, 7); cx.fill(); cx.stroke();
-  // máscara de mergulho
+  lev += ((t0 ? 1 : -1) - lev) * .12; const ax = lev * 26; cx.lineWidth = 7; cx.beginPath(); cx.moveTo(ALAV, 396); cx.lineTo(ALAV + ax, 346); cx.stroke(); cx.lineWidth = 3;
+  ret(ALAV - 24, 388, 48, 14, '#3f93b0'); cx.fillStyle = t0 ? '#4fd14f' : '#e0334c'; cx.beginPath(); cx.arc(ALAV + ax, 342, 12, 0, 7); cx.fill(); cx.stroke();
+  // máscara de mergulho: flutua, brilha e pulsa até ser pega
   if (!acc.snorkel) {
-    cx.fillStyle = '#9fe4f5'; cx.beginPath(); cx.roundRect(MASC - 20, 374, 40, 22, 9); cx.fill(); cx.stroke();
-    cx.strokeStyle = '#1f7fb0'; cx.lineWidth = 7; cx.beginPath(); cx.moveTo(MASC - 20, 388); cx.lineTo(MASC - 30, 388); cx.lineTo(MASC - 30, 352); cx.stroke(); cx.strokeStyle = INK; cx.lineWidth = 3;
-    const s = Math.sin(fr * .12) * 6; cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(MASC, 362 + s); cx.lineTo(MASC - 13, 344 + s); cx.lineTo(MASC - 5, 344 + s); cx.lineTo(MASC - 5, 320 + s); cx.lineTo(MASC + 5, 320 + s); cx.lineTo(MASC + 5, 344 + s); cx.lineTo(MASC + 13, 344 + s); cx.closePath(); cx.fill(); cx.stroke();
+    const y = 364 + Math.sin(fr * .07) * 8, pulso = 1 + Math.sin(fr * .14) * .08;
+    const g = cx.createRadialGradient(MASC, y, 4, MASC, y, 52); g.addColorStop(0, 'rgba(255,230,110,.75)'); g.addColorStop(1, 'rgba(255,230,110,0)'); cx.fillStyle = g; cx.fillRect(MASC - 52, y - 52, 104, 104);
+    cx.fillStyle = 'rgba(0,0,0,.25)'; cx.beginPath(); cx.ellipse(MASC, 399, 20 - (y - 356) * .3, 4, 0, 0, 7); cx.fill();
+    cx.save(); cx.translate(MASC, y); cx.rotate(Math.sin(fr * .045) * .15); cx.scale(1.5 * pulso, 1.5 * pulso); mascara(); cx.restore();
+    cx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { const a = fr * .035 + i * 1.57, r = 2 + Math.abs(Math.sin(fr * .1 + i)) * 2; const sx = MASC + Math.cos(a) * 34, sy = y + Math.sin(a) * 26; cx.beginPath(); cx.moveTo(sx, sy - r * 2); cx.lineTo(sx + r * .6, sy - r * .6); cx.lineTo(sx + r * 2, sy); cx.lineTo(sx + r * .6, sy + r * .6); cx.lineTo(sx, sy + r * 2); cx.lineTo(sx - r * .6, sy + r * .6); cx.lineTo(sx - r * 2, sy); cx.lineTo(sx - r * .6, sy - r * .6); cx.fill(); }
+    cx.strokeStyle = INK; cx.lineWidth = 3; cx.textAlign = 'center'; cx.font = '900 13px sans-serif'; cx.lineWidth = 4; cx.strokeText('PEGUE!', MASC, y - 50); cx.fillStyle = '#ffd23f'; cx.fillText('PEGUE!', MASC, y - 50); cx.lineWidth = 3;
   }
+  if (contando()) { cx.fillStyle = 'rgba(140,220,240,.8)'; for (let i = 0; i < 3; i++) { const k = (fr * .03 + i / 3) % 1; cx.beginPath(); cx.arc(POCO + 48 + Math.sin(fr * .9 + i) * 3, 284 + k * k * 110, 4, 0, 7); cx.fill(); } }
   // água
   if (on) {
     const onda = x => nivel + Math.sin(fr * .06 + x * .02) * 4, ini = nivel < B.topo ? B.x : POCO;
     cx.fillStyle = 'rgba(60,165,190,.45)'; cx.beginPath(); cx.moveTo(ini, onda(ini)); for (let x = ini; x <= M.x; x += 20) cx.lineTo(x, onda(x));
     cx.lineTo(M.x, 402); cx.lineTo(POCO, 402); if (ini === B.x) { cx.lineTo(POCO, B.topo); cx.lineTo(B.x, B.topo); } cx.fill();
-    cx.strokeStyle = 'rgba(230,255,255,.8)'; cx.beginPath(); for (let x = ini; x <= M.x; x += 20) cx[x === ini ? 'moveTo' : 'lineTo'](x, onda(x)); cx.stroke();
   }
+  tr = cx.getTransform();
   cx.restore();
+};
+// desenhado depois do boneco: ele fica dentro da água, com a máscara no rosto
+const _draw = draw;
+draw = function () {
+  tr = null; _draw.apply(this, arguments);
+  if (lvl !== 100 || !R) return;
+  if (!tr) return contagem();
+  cx.save(); cx.setTransform(tr);
+  if (raceSt === 'go') outros((e, c) => {
+    if (e.b) boia(c[12], c[13], true, 1);
+    if (e.m) { cx.save(); cx.translate(c[15], c[16]); cx.rotate(c[17]); mascara(); cx.restore(); }
+  });
+  if (temBoia && st === 'play') boia(R.t.position.x, R.t.position.y, true, inflar());
+  if (acc.snorkel && !snOn && st === 'play') {
+    const h = R.h.position, voo = Math.min(1, (fr - pego) / 24);
+    cx.save();
+    if (voo < 1) { const k = 1 - Math.pow(1 - voo, 3); cx.translate(MASC + (h.x - MASC) * k, 364 + (h.y - 364) * k - Math.sin(k * Math.PI) * 45); cx.rotate(k * Math.PI * 2); cx.scale(1.5 - k * .5, 1.5 - k * .5); }
+    else { cx.translate(h.x, h.y + agach * 13); cx.rotate(R.h.angle); }
+    mascara(); cx.restore();
+    if (fr - pego < 24) { cx.strokeStyle = 'rgba(255,240,150,' + (1 - voo) + ')'; cx.lineWidth = 4; cx.beginPath(); cx.arc(h.x, h.y, 12 + voo * 40, 0, 7); cx.stroke(); }
+  }
+  if (on) {
+    const onda = x => nivel + Math.sin(fr * .06 + x * .02) * 4 + Math.sin(fr * .11 - x * .05) * 2, ini = nivel < B.topo ? B.x : POCO;
+    const area = () => { cx.beginPath(); cx.moveTo(ini, onda(ini)); for (let x = ini; x <= M.x; x += 10) cx.lineTo(x, onda(x)); cx.lineTo(M.x, 402); cx.lineTo(POCO, 402); if (ini === B.x) { cx.lineTo(POCO, B.topo); cx.lineTo(B.x, B.topo); } cx.closePath(); };
+    area(); cx.fillStyle = 'rgba(40,140,190,.2)'; cx.fill();
+    cx.save(); area(); cx.clip(); cx.strokeStyle = 'rgba(210,250,255,.13)'; cx.lineWidth = 10;
+    for (let x = POCO - 60; x < M.x; x += 95) { const w = Math.sin(fr * .025 + x) * 22; cx.beginPath(); cx.moveTo(x + w, nivel); cx.lineTo(x + w - 70, nivel + 260); cx.stroke(); }
+    cx.restore();
+    cx.strokeStyle = 'rgba(235,255,255,.9)'; cx.lineWidth = 3; cx.lineCap = 'round'; cx.beginPath(); for (let x = ini; x <= M.x; x += 10) cx[x === ini ? 'moveTo' : 'lineTo'](x, onda(x)); cx.stroke();
+    const p = R.t.position;
+    if (molhado && Math.abs(p.y - nivel) < 45) for (let i = 0; i < 3; i++) { const k = (fr * .02 + i / 3) % 1; cx.strokeStyle = 'rgba(235,255,255,' + .8 * (1 - k) + ')'; cx.lineWidth = 2; cx.beginPath(); cx.ellipse(p.x, onda(p.x), 16 + k * 46, 3 + k * 7, 0, 0, 7); cx.stroke(); }
+  }
+  particulas();
+  cx.restore();
+  contagem();
+};
+// número grande no meio da tela: todos da corrida veem, mesmo longe da alavanca
+function contagem() {
+  if (raceSt !== 'go' || !contando()) return;
+  const resta = ESPERA - (Date.now() - t0) / 1000, n = Math.ceil(resta), pulso = 1 + (resta - n + 1) * .35;
+  cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0);
+  const c = cx.canvas, u = Math.min(c.width, c.height) / 100;
+  cx.translate(c.width / 2, c.height * .55); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.strokeStyle = INK;
+  cx.font = '900 ' + 4.5 * u + 'px sans-serif'; cx.lineWidth = u; cx.strokeText('🌊 A ÁGUA SOBE EM', 0, -11 * u); cx.fillStyle = '#bff0ff'; cx.fillText('🌊 A ÁGUA SOBE EM', 0, -11 * u);
+  cx.scale(pulso, pulso); cx.font = '900 ' + 13 * u + 'px sans-serif'; cx.lineWidth = 2 * u; cx.strokeText(n, 0, 0); cx.fillStyle = '#ffd23f'; cx.fillText(n, 0, 0);
+  cx.restore();
+}
+})();
+
+// ===== parte 16: travessia alta nos troncos de mola (caiu, morreu) =====
+(() => {
+const INK = '#14180c', B = Matter.Bodies, C = Matter.Composite;
+const INI = 4750, FIM = 6150, MOLA = 4690, TETO = -110, ALT = 30, QUEDA = 340, VOLTA_X = 4420;
+// x do centro, comprimento, altura do centro, balanço (px), velocidade e fase
+const TORAS_ALTAS = [[4905, 250, 165, 34, .024, 0], [5270, 250, 165, 40, .028, 2.1], [5640, 240, 165, 40, .03, 4], [5985, 220, 165, 34, .026, 1]];
+let toras = [], mola = 0, limpo = false;
+const dentro = x => x >= INI && x < FIM;
+// atalho das copas: agora passa por cima da viga dos troncos e termina onde terminava antes
+const COPA_Y = -230, COPA_FIM = 7580;
+const copas = () => {
+  C.allBodies(world).filter(b => b.label === 'rock' && Math.abs(b.position.y - 131) < 2).forEach(b => C.remove(world, b));
+  if (!jrTr) return;
+  const fx = jrTr.fx, x0 = fx + 70, n = Math.ceil((COPA_FIM - x0 + 90) / 270), w = (COPA_FIM - x0 - (n - 1) * 90) / n, br = [];
+  for (let i = 0; i < n; i++) {
+    const bx = x0 + i * (w + 90); br.push([bx, COPA_Y, w]);
+    const q = B.rectangle(bx + w / 2, COPA_Y + 11, w, 22, { isStatic: true, friction: .8 }); q.label = 'pant'; q.plugin = {}; C.add(world, q);
+  }
+  // cobra e vespa alternadas; o primeiro e o último galho ficam livres
+  const ob = br.slice(1, -1).map(([bx, by, bw], i) => ({ t: i % 2 ? 'vespa' : 'cobra', x: i % 2 ? bx - 45 : bx + bw / 2, y: by, w: bw, f: i * 47 }));
+  jrTr = { fx, br, x0, y: COPA_Y, ob };
+};
+const limpar = () => {
+  const L = LV[100] || (LV[100] = buildJungle()); if (limpo) return; limpo = true;
+  ['p', 'ms', 'ro', 'cr', 'rk', 'co', 'it', 'sp', 'cb', 'ch', 'fg', 'sw', 'bd', 'mk', 'ht'].forEach(k => { if (L[k]) L[k] = L[k].filter(a => !dentro(a[0])); });
+  L.sp = L.sp.filter(a => Math.abs(a[0] - MOLA) > 60);       // o espinho ficava onde está a mola
+};
+const _ld = load;
+load = function (n) {
+  if (n === 100) limpar();
+  _ld(n); toras = []; mola = 0;
+  if (n !== 100) return;
+  copas();
+  jrCv = null;   // a entrada da caverna ficava embaixo deste trecho
+  birds.filter(q => dentro(q.x)).forEach(q => C.remove(world, q.b)); birds = birds.filter(q => !dentro(q.x));
+  saws.filter(q => dentro(q.x)).forEach(q => C.remove(world, q.b)); saws = saws.filter(q => !dentro(q.x));
+  gms.filter(q => dentro(q.x0)).forEach(q => C.remove(world, q.b)); gms = gms.filter(q => !dentro(q.x0));
+  toras = TORAS_ALTAS.map(([x, w, y, amp, vel, fase]) => {
+    const b = B.rectangle(x, y, w, ALT, { isStatic: true, friction: 1, chamfer: { radius: 12 } }); b.label = 'pant'; C.add(world, b);
+    return { b, x, y, w, amp, vel, fase, peso: 0, v: 0, inc: 0, vi: 0 };
+  });
+};
+// câmera do trecho: afasta e trava a altura para mostrar o atalho em cima e os troncos embaixo
+let zk = 0;
+window.camTroncos = () => {
+  const p = R && R.t.position, ali = lvl === 100 && !!p && p.x > INI - 150 && p.x < FIM + 100 && p.y < 300;
+  const base = Math.min(H / 560, W / 420 * 1.2);
+  zk += ((ali ? 1 : 0) - zk) * .06; if (zk < .001) zk = 0;
+  S = base + (Math.min(base, H / 683) - base) * zk;
+  return ali;
+};
+const altura = (t, x) => t.b.position.y - ALT / 2 + (x - t.b.position.x) * Math.tan(t.b.angle);
+const emCima = (t, x, pe) => Math.abs(x - t.b.position.x) < t.w / 2 + 6 && pe > altura(t, x) - 14 && pe < altura(t, x) + 18;
+const _st = shortTick;
+shortTick = function (now) {
+  _st(now);
+  if (lvl !== 100 || !R) return;
+  boxes = boxes.filter(b => !dentro(b.x));
+  const p = R.t.position, jogando = st === 'play' && raceSt === 'go';
+  const pe = Math.max(R.ll.bounds.max.y, R.lr.bounds.max.y);
+  const rivais = []; outros((e, c) => rivais.push([c[12], c[13] + 40]));
+  toras.forEach(t => {
+    const euEm = jogando && R.t.velocity.y > -1 && emCima(t, p.x, pe);
+    // peso de quem está em cima: a mola cede e o tronco inclina para aquele lado
+    let n = 0, lado = 0;
+    if (euEm) { n++; lado += (p.x - t.b.position.x) / (t.w / 2); }
+    rivais.forEach(([x, y]) => { if (emCima(t, x, y)) { n++; lado += (x - t.b.position.x) / (t.w / 2); } });
+    t.v = (t.v + (Math.min(n, 3) * 16 - t.peso) * .02) * .93; t.peso += t.v;
+    t.vi = (t.vi + (Math.max(-1, Math.min(1, lado)) * .1 - t.inc) * .02) * .92; t.inc += t.vi;
+    // o balanço segue o relógio da corrida, então todos os jogadores veem igual
+    const s = PF() * t.vel + t.fase, x = t.x + Math.sin(s) * t.amp, y = t.y - Math.sin(s) * Math.sin(s) * 8 + t.peso, ang = t.inc + Math.cos(s) * .035;
+    const dx = x - t.b.position.x, antes = euEm ? altura(t, p.x) : 0;
+    Matter.Body.setPosition(t.b, { x, y }); Matter.Body.setAngle(t.b, ang);
+    if (euEm && !puloTecla()) { const dy = altura(t, p.x + dx) - antes; R.parts.forEach(q => Matter.Body.translate(q, { x: dx, y: dy })); }
+  });
+  // ninguém volta para um ponto no ar: a volta depois de morrer nunca é em cima dos troncos
+  while (trail.length && dentro(trail[trail.length - 1].x)) trail.pop();
+  if (!jogando) return;
+  // mola do chão: joga o jogador até o primeiro tronco
+  if (!jrE && Math.abs(p.x - MOLA) < 30 && p.y > 320 && p.y < QUEDA + 45) { mola = fr; jrLeap(toras[0].b.position.x - 40, 205, 'spring'); tm = '🪵 Troncos de mola! Se cair, morre!'; tt = 170; }
+  // caiu dos troncos: morre e volta antes da mola
+  if (!jrE && dentro(p.x) && p.y > QUEDA) { trail.length = 0; trail.push({ x: VOLTA_X, y: 340, l: lvl }); die('🪵 Você caiu do tronco!'); }
+};
+const espiral = (x0, y0, x1, y1) => {
+  const n = 26, dx = (x1 - x0) / n, dy = (y1 - y0) / n;
+  [[INK, 4.5], ['#c9c4b0', 2]].forEach(([cor, l]) => { cx.strokeStyle = cor; cx.lineWidth = l; cx.beginPath(); cx.moveTo(x0, y0);
+    for (let i = 0; i < n; i++) cx.bezierCurveTo(x0 + dx * i + 15, y0 + dy * i, x0 + dx * (i + .5) + 4, y0 + dy * (i + 1.5), x0 + dx * (i + 1), y0 + dy * (i + 1));
+    cx.stroke(); });
+};
+const _dg = drawGhosts;
+drawGhosts = function (ink) {
+  if (lvl === 100 && R && (raceSt === 'go' || raceSt === 'count') && toras.length) {
+    const p = R.t.position;
+    if (jrTr) jrTreeDraw(ink);   // os galhos ficam atrás dos troncos
+    cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round';
+    if (p.x > INI - 1100 && p.x < FIM + 1100) {
+      cx.fillStyle = '#5a3f26'; cx.strokeStyle = INK; cx.lineWidth = 3; cx.beginPath(); cx.roundRect(INI - 20, TETO - 22, FIM - INI + 40, 22, 10); cx.fill(); cx.stroke();
+      toras.forEach(t => {
+        const { x, y } = t.b.position, a = t.b.angle, c = Math.cos(a), s = Math.sin(a);
+        [-1, 1].forEach(d => { const px = d * (t.w / 2 - 38), bx = x + px * c + ALT / 2 * s, by = y + px * s - ALT / 2 * c; espiral(t.x + px, TETO, bx, by); });
+        cx.save(); cx.translate(x, y); cx.rotate(a); cx.strokeStyle = INK; cx.lineWidth = 3;
+        cx.fillStyle = '#9a4a30'; cx.beginPath(); cx.roundRect(-t.w / 2, -ALT / 2, t.w, ALT, 12); cx.fill(); cx.stroke();
+        cx.fillStyle = 'rgba(255,200,150,.25)'; cx.fillRect(-t.w / 2 + 14, -ALT / 2 + 4, t.w - 28, 5);
+        cx.strokeStyle = 'rgba(70,25,12,.5)'; cx.lineWidth = 1.5; for (let i = 0; i < 6; i++) { const lx = -t.w / 2 + 25 + i * (t.w - 50) / 6; cx.beginPath(); cx.moveTo(lx, -3 + (i % 3) * 5); cx.lineTo(lx + 24, -3 + (i % 3) * 5); cx.stroke(); }
+        cx.strokeStyle = INK; cx.lineWidth = 3; cx.fillStyle = '#e6c08a'; cx.beginPath(); cx.ellipse(-t.w / 2 + 9, 0, 9, ALT / 2, 0, 0, 7); cx.fill(); cx.stroke();
+        cx.fillStyle = '#4a4a4a'; [-1, 1].forEach(d => { cx.fillRect(d * (t.w / 2 - 38) - 7, -ALT / 2 - 5, 14, 8); cx.strokeRect(d * (t.w / 2 - 38) - 7, -ALT / 2 - 5, 14, 8); });
+        cx.restore();
+      });
+      // mola no chão
+      const ap = fr - mola < 14 ? (fr - mola) * 2.2 : Math.sin(fr * .1) * 2 + 4;
+      cx.strokeStyle = INK; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(MOLA - 16, 398); for (let i = 1; i <= 4; i++) cx.lineTo(MOLA + (i % 2 ? 16 : -16), 398 - i * (10 + ap) / 4); cx.stroke();
+      cx.fillStyle = '#e8402c'; cx.lineWidth = 3; cx.beginPath(); cx.roundRect(MOLA - 24, 380 - ap, 48, 10, 4); cx.fill(); cx.stroke();
+      cx.font = '900 13px sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeText('⬆ SUBA', MOLA, 352 - ap); cx.fillStyle = '#ffd23f'; cx.fillText('⬆ SUBA', MOLA, 352 - ap);
+    }
+    cx.restore();
+    const arv = jrTr; jrTr = null; try { _dg(ink); } finally { jrTr = arv; }
+    return;
+  }
+  _dg(ink);
 };
 })();
 

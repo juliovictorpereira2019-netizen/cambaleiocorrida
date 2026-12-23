@@ -1233,7 +1233,7 @@ function draw(){
  K.forEach((n,i)=>{const tg=hx(zk?TH[zk][i]:c0(n));cur[n]=cur[n].map((v,j)=>v+(tg[j]-v)*.035)});
  const c=n=>cur[n]?'rgb('+cur[n].map(Math.round)+')':c0(n);
  cx.setTransform(DPR,0,0,DPR,0,0);
- const shk=vfxShake(),cam=Math.max(0,R.t.position.x-W/S*.35)+shk.x,off=lvl<0?H/S*.7-500+camY:(H/S>560?(H/S-560)*.5:0),hz=H*.3;{const ty=Math.max(-420,Math.min(330,R.t.position.y-380)),gr=fr-ground<8||hang>=0;if(camB===null||gr||ty>camB)camB=ty;else if(ty<camB-130)camB=ty+130;camY+=(camB-camY)*.08}
+ const zc=window.camTroncos&&camTroncos();const shk=vfxShake(),cam=Math.max(0,R.t.position.x-W/S*.35)+shk.x,off=lvl<0?H/S*.7-500+camY:(H/S>560?(H/S-560)*.5:0),hz=H*.3;{const ty=Math.max(-420,Math.min(330,R.t.position.y-380)),gr=fr-ground<8||hang>=0;if(camB===null||gr||ty>camB)camB=ty;else if(ty<camB-130)camB=ty+130;if(zc)camB=-300;camY+=(camB-camY)*.08}
  let g=cx.createLinearGradient(0,0,0,H*.75);g.addColorStop(0,c('--sky'));g.addColorStop(1,c('--sky2'));cx.fillStyle=g;cx.fillRect(0,0,W,H);
  {const sx=W*.74,sy=H*.22,r=H*.07;g=cx.createRadialGradient(sx,sy,r*.4,sx,sy,r*4.5);g.addColorStop(0,'rgba(255,245,210,.85)');g.addColorStop(.25,'rgba(255,220,160,.35)');g.addColorStop(1,'rgba(255,220,160,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
   cx.fillStyle=TM.sun||'#fff6d8';cx.beginPath();cx.arc(sx,sy,r,0,7);cx.fill()}
