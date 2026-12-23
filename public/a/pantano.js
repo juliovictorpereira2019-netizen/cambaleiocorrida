@@ -211,6 +211,14 @@ const contando = () => t0 && Date.now() - t0 < ESPERA * 1000;
 // ciclo (multiplayer): enche, fica cheia CHEIA segundos, baixa e a alavanca volta
 const CHEIA = 8, SUBIDA = (400 - CHEIO) / SOBE;
 let descendo = false;
+window.aguaBot = {
+  ler() {
+    if (t0 && (Date.now() - t0) / 1000 >= ESPERA + SUBIDA * 2 + CHEIA) t0 = 0;
+    const d = t0 ? (Date.now() - t0) / 1000 - ESPERA : -1, v = d - SUBIDA - CHEIA;
+    return { t0, nivel: d < 0 ? 400 : v > 0 ? Math.min(400, CHEIO + v * SOBE) : Math.max(CHEIO, 400 - d * SOBE) };
+  },
+  puxar: () => puxar(false), B, M, ALAV, MASC
+};
 const rival = q => !q.isMe && q.presence && q.presence.pant && q.presence.pant.r === raceId;
 const solta = (t, x, y, vx, vy, vida, r) => { if (fx.length < 160) fx.push({ t, x, y, vx, vy, v: vida, max: vida, r }); };
 const respingo = (x, y, n) => { for (let i = 0; i < n; i++) solta('g', x + Math.random() * 30 - 15, y, Math.random() * 5 - 2.5, -2 - Math.random() * 4, 34, 2 + Math.random() * 2.5); };
@@ -477,6 +485,7 @@ shortTick = function (now) {
   const p = R.t.position, jogando = st === 'play' && raceSt === 'go';
   const pe = Math.max(R.ll.bounds.max.y, R.lr.bounds.max.y);
   const rivais = []; outros((e, c) => rivais.push([c[12], c[13] + 40]));
+  bots.forEach(b => { if (!b.dying) rivais.push([b.x, b.y + 41]); });   // o peso do bot também conta
   toras.forEach(t => {
     const euEm = jogando && R.t.velocity.y > -1 && emCima(t, p.x, pe);
     // peso de quem está em cima: a mola cede e o tronco inclina para aquele lado
@@ -499,6 +508,7 @@ shortTick = function (now) {
   // caiu dos troncos: morre e volta antes da mola
   if (!jrE && dentro(p.x) && p.y > QUEDA) { trail.length = 0; trail.push({ x: VOLTA_X, y: 340, l: lvl }); die('🪵 Você caiu do tronco!'); }
 };
+window.trBot = { get toras() { return toras; }, altura, MOLA, FIM, QUEDA, VOLTA_X };
 const espiral = (x0, y0, x1, y1) => {
   const n = 26, dx = (x1 - x0) / n, dy = (y1 - y0) / n;
   [[INK, 4.5], ['#c9c4b0', 2]].forEach(([cor, l]) => { cx.strokeStyle = cor; cx.lineWidth = l; cx.beginPath(); cx.moveTo(x0, y0);
@@ -877,3 +887,92 @@ draw = function () {
 };
 })();
 
+
+// ===== parte 17: cada bot é um jogador: boneco próprio (igual ao do player), mesma física e decisões próprias =====
+(() => {
+const M = Matter, MB = M.Body, C = M.Composite;
+let solidos = [];
+const raio = (x0, y0, x1, y1) => M.Query.ray(solidos, { x: x0, y: y0 }, { x: x1, y: y1 }, 4).length > 0;
+const criar = (x, y) => {
+  const antigos = new Set(C.allConstraints(world)), r = mkRag(x, y);
+  r.parts.forEach(q => { q.label = 'bot'; q.plugin = { bot: 1 }; });   // as colisões do seu personagem ignoram o bot
+  r.cs = C.allConstraints(world).filter(c => !antigos.has(c));
+  return r;
+};
+const apagar = b => { if (b.rag) { [...b.rag.parts, ...b.rag.cs].forEach(o => C.remove(world, o)); b.rag = null; } };
+const vel = (r, x, y) => r.parts.forEach(q => MB.setVelocity(q, { x: x === null ? q.velocity.x : x, y: y === null ? q.velocity.y : y }));
+const mirar = (q, a, k) => MB.setAngularVelocity(q, (a - q.angle) * k);
+const comandos = b => {                        // um passo de física de um bot
+  const r = b.rag, t = r.t, p = t.position, m = b.mente, D = BOTD[botDif] || BOTD.dificil;
+  const T = window.trBot, A = window.aguaBot, w = A.ler(), poco = A.B.x + A.B.w;
+  const g = raio(p.x - 4, p.y + 30, p.x - 4, p.y + 47) || raio(p.x + 4, p.y + 30, p.x + 4, p.y + 47);
+  // decisão: para onde ir e quando pular
+  if (Math.abs(p.x - A.MASC) < 34 && p.y > 300) b.snork = 1;
+  if (!w.t0 && Math.abs(p.x - A.ALAV) < 30 && p.y > 300) A.puxar();
+  let d = !w.t0 && b.snork && p.x > A.ALAV && p.x < A.M.x ? -1 : 1;
+  if (b.stun > performance.now()) d = 0;
+  const molhado = b.snork && p.x > poco && p.x < A.M.x && p.y > w.nivel - 14 || pools.some(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h);
+  const pular = g && d && !molhado && (m.pulo || raio(p.x, p.y + 20, p.x + 28 * d, p.y + 20) || !raio(p.x + 36 * d, p.y + 20, p.x + 36 * d, p.y + 120));
+  m.pulo = false;
+  // comandos iguais aos do jogador
+  const max = 3.9 * Math.min(1, D.v * b.sk / 234) * (b.slowU > performance.now() ? b.slowF : 1), k = g ? .18 : .06;
+  r.parts.forEach(q => MB.setVelocity(q, { x: q.velocity.x + (d * max - q.velocity.x) * k, y: q.velocity.y }));
+  if (pular && fr - m.pulou > 20) { m.pulou = fr; vel(r, null, -9.9); }
+  if (climbs.some(c => p.x > c.x - 6 && p.x < c.x + c.w + 4 && p.y > c.y - 48 && p.y < c.y + c.h + 40)) vel(r, null, -2.4);
+  if (molhado) vel(r, null, t.velocity.y * .88 + ((b.snork && w.t0 && p.x > poco && p.x < A.M.x ? w.nivel : p.y - 20) + 6 - p.y) * .014 - .7);
+  // mola dos troncos: mesmo lançamento do jogador
+  if (!m.voo && Math.abs(p.x - T.MOLA) < 30 && p.y > 320) m.voo = { k: 0, y: p.y };
+  if (m.voo) {
+    const v = m.voo, alvo = T.toras[0].b.position.x - 40; v.k++;
+    const nx = v.k <= 26 ? p.x : Math.min(alvo, p.x + 9), ny = v.k <= 26 ? v.y - (v.y - 85) * Math.sin(v.k / 26 * Math.PI / 2) : 85;
+    vel(r, nx - p.x, ny - p.y); if (nx >= alvo) { m.voo = null; vel(r, 0, 0); }
+  }
+  // o tronco balança e leva o bot junto, como leva você
+  const tora = g && T.toras.find(q => Math.abs(p.x - q.b.position.x) < q.w / 2 && Math.abs(p.y + 41 - T.altura(q, p.x)) < 16);
+  if (tora && m.tora === tora) r.parts.forEach(q => MB.translate(q, { x: tora.b.position.x - m.tx, y: 0 }));
+  m.tora = tora; if (tora) m.tx = tora.b.position.x;
+  // equilíbrio e passada
+  MB.setAngularVelocity(t, t.angularVelocity * .88 - t.angle * (g ? .05 : .015));
+  [r.ll, r.lr, r.al, r.ar].forEach(q => MB.setAngularVelocity(q, q.angularVelocity * .85 - q.angle * .05));
+  MB.setAngularVelocity(r.h, r.h.angularVelocity * .6 - r.h.angle * .12);
+  if (g && d) {
+    m.fase += .16 + Math.abs(t.velocity.x) * .045; const s = Math.sin(m.fase), a = .7 * Math.min(1, .5 + Math.abs(t.velocity.x) / 5);
+    mirar(r.ll, s * a, .4); mirar(r.lr, -s * a, .4); mirar(r.al, -s * a * .9, .35); mirar(r.ar, s * a * .9, .35);
+    MB.setAngularVelocity(t, t.angularVelocity + (d * .07 - t.angle) * .06);
+  }
+};
+M.Events.on(engine, 'beforeUpdate', () => {
+  if (lvl !== 100 || raceSt !== 'go' || paused || !window.trBot.toras.length) return;
+  solidos = C.allBodies(world).filter(q => q.isStatic && !q.isSensor && q.label !== 'coin');
+  bots.forEach(b => { if (b.rag && !b.dying && !b.fin) comandos(b); });
+});
+const pose = r => { const l = q => [q.position.x, q.position.y, q.angle]; return [1, ...l(r.al), ...l(r.ar), ...l(r.ll), ...l(r.lr), ...l(r.t), ...l(r.h)].map(v => Math.round(v * 100) / 100); };
+let donos = [];
+const _bt = botTick;
+botTick = function (now) {
+  donos.filter(b => !bots.includes(b)).forEach(apagar); donos = bots.slice();
+  if (lvl !== 100 || raceSt !== 'go' || paused) { if (lvl !== 100 || raceSt !== 'go') bots.forEach(apagar); return _bt(now); }
+  const L = LV[lvl], D = BOTD[botDif] || BOTD.dificil, T = window.trBot, queda = D.fall;
+  const antes = bots.map(b => ({ x: b.x, y: b.y, j: b.jumpT }));
+  D.fall = 0;                                  // quem decide a queda é a física
+  try { _bt(now); } finally { D.fall = queda; }
+  bots.forEach((b, i) => {
+    const a = antes[i];
+    // morte, chegada, corda, caverna, canhão e portal seguem a lógica que já existia
+    if (b.dying || b.fin || b.rp || b.cv || (b.fly && b.fly.until > now) || Math.abs(b.x - a.x) > 40) return apagar(b);
+    if (!b.rag || !C.allBodies(world).includes(b.rag.t)) { b.rag = criar(a.x, a.y - 2); b.mente = { pulou: 0, fase: 0, melhor: a.x, desde: now }; }
+    const m = b.mente, p = b.rag.t.position;
+    if (b.jumpT !== a.j) m.pulo = true;
+    b.jumpT = 0; b.x = p.x; b.y = p.y;
+    if (p.x > m.melhor + 40) { m.melhor = p.x; m.desde = now; b.quedas = 0; }
+    const noTronco = p.x > T.MOLA + 60 && p.x < T.FIM;
+    if (p.y > (noTronco ? T.QUEDA : 620)) { b.quedas = (b.quedas || 0) + 1; apagar(b); botDie(b, now); if (noTronco) b.x = T.VOLTA_X + 350; return; }
+    if (now - m.desde > 9000 || b.quedas >= 3) {   // proteção contra travar
+      let x = p.x + 140; while (botGround(L, x, b).air) x += 20;
+      apagar(b); b.x = x; b.y = botGround(L, x, b).y - 4; b.quedas = 0; return;
+    }
+    const peer = botPeers.find(q => q.peer === b.peer);
+    if (peer && peer.presence.p) peer.presence.p = pose(b.rag);
+  });
+};
+})();
