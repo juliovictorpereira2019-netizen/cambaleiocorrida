@@ -484,7 +484,7 @@ shortTick = function (now) {
   boxes = boxes.filter(b => !dentro(b.x));
   const p = R.t.position, jogando = st === 'play' && raceSt === 'go';
   const pe = Math.max(R.ll.bounds.max.y, R.lr.bounds.max.y);
-  const rivais = []; outros((e, c) => rivais.push([c[12], c[13] + 40]));
+  const rivais = []; outros((e, c) => { if (!e.bot) rivais.push([c[12], c[13] + 40]); });
   bots.forEach(b => { if (!b.dying) rivais.push([b.x, b.y + 41]); });   // o peso do bot também conta
   toras.forEach(t => {
     const euEm = jogando && R.t.velocity.y > -1 && emCima(t, p.x, pe);
@@ -911,11 +911,18 @@ const comandos = b => {                        // um passo de física de um bot
   if (!w.t0 && Math.abs(p.x - A.ALAV) < 30 && p.y > 300) A.puxar();
   let d = !w.t0 && b.snork && p.x > A.ALAV && p.x < A.M.x ? -1 : 1;
   if (b.stun > performance.now()) d = 0;
+  // prensa: perto dela, o bot decide uma vez se espera o golpe passar
+  const antesPrensa = p.x > PRENSA - 90 && p.x < PRENSA - 45;
+  if (!antesPrensa) m.esperaPrensa = null;
+  else if (m.esperaPrensa == null) m.esperaPrensa = Math.random() < D.dodge;
+  if (antesPrensa && m.esperaPrensa && fr % 260 > 150 && fr % 260 < 228) d = 0;
   const molhado = b.snork && p.x > poco && p.x < A.M.x && p.y > w.nivel - 14 || pools.some(q => p.x > q.x && p.x < q.x + q.w && p.y > q.y && p.y < q.y + q.h);
+  const semMascara = !b.snork && w.t0 && w.nivel < 398 && p.x > poco && p.x < A.M.x && p.y > w.nivel - 14;
+  if (semMascara && w.nivel < p.y - 36) { if (++m.afog > 300) { m.afog = 0; botDie(b, performance.now()); return; } } else m.afog = 0;
   const pular = g && d && !molhado && (m.pulo || raio(p.x, p.y + 20, p.x + 28 * d, p.y + 20) || !raio(p.x + 36 * d, p.y + 20, p.x + 36 * d, p.y + 120));
   m.pulo = false;
   // comandos iguais aos do jogador
-  const max = 3.9 * Math.min(1, D.v * b.sk / 234) * (b.slowU > performance.now() ? b.slowF : 1), k = g ? .18 : .06;
+  const max = 3.9 * Math.min(1, D.v * b.sk / 234) * (b.slowU > performance.now() ? b.slowF : 1) * (semMascara ? .6 : 1), k = g ? .18 : .06;
   r.parts.forEach(q => MB.setVelocity(q, { x: q.velocity.x + (d * max - q.velocity.x) * k, y: q.velocity.y }));
   if (pular && fr - m.pulou > 20) { m.pulou = fr; vel(r, null, -9.9); }
   if (climbs.some(c => p.x > c.x - 6 && p.x < c.x + c.w + 4 && p.y > c.y - 48 && p.y < c.y + c.h + 40)) vel(r, null, -2.4);
@@ -946,6 +953,26 @@ M.Events.on(engine, 'beforeUpdate', () => {
   solidos = C.allBodies(world).filter(q => q.isStatic && !q.isSensor && q.label !== 'coin');
   bots.forEach(b => { if (b.rag && !b.dying && !b.fin) comandos(b); });
 });
+// mesmos perigos e mesmas áreas de acerto do jogador
+const perigos = (b, now) => {
+  const L = LV[100], r = b.rag, p = r.t.position, k = fr % 260;
+  const perto = (q, raio) => q && Math.hypot(p.x - q.x, p.y - q.y) < raio;
+  if (Math.abs(p.x - PRENSA) < 38 && p.y < 420 && jrPrensaY() > p.y - 20 && k >= 190 && k < 225) botHurt(b, now, 1);
+  if (jrT && fr - jrT > 500) jrT = 0;
+  if (!jrT && Math.abs(p.x - TNT) < 120 && p.y < 420) jrT = fr;
+  if (jrT && fr - jrT >= 100 && fr - jrT < 110 && Math.hypot(p.x - TNT, p.y - 380) < 80) botHurt(b, now, 1);
+  (L.mk || []).forEach(m => {
+    if (m.corpo && m.corpo.plugin.dead) return;
+    const [x0, ln, ph] = m, a = Math.sin(fr * .035 + ph) * .45;
+    if (perto({ x: x0 + Math.sin(a) * ln, y: -110 + Math.cos(a) * ln + 10 }, 36)) botHurt(b, now, 1);
+  });
+  (L.gp || []).forEach(q => { if (perto(jrPir(q.i, q.gx, q.gw), 32)) botHurt(b, now, 1); });
+  (L.fg || []).forEach((f, i) => {
+    const q = jrFrog(f, i);
+    if (q.dead || !perto(q, 34)) return;
+    if (r.t.velocity.y > 1 && p.y < q.y - 10) { f[2] = fr + 500; vel(r, null, -9); } else botHurt(b, now, 1);
+  });
+};
 const pose = r => { const l = q => [q.position.x, q.position.y, q.angle]; return [1, ...l(r.al), ...l(r.ar), ...l(r.ll), ...l(r.lr), ...l(r.t), ...l(r.h)].map(v => Math.round(v * 100) / 100); };
 let donos = [];
 const _bt = botTick;
@@ -960,7 +987,7 @@ botTick = function (now) {
     const a = antes[i];
     // morte, chegada, corda, caverna, canhão e portal seguem a lógica que já existia
     if (b.dying || b.fin || b.rp || b.cv || (b.fly && b.fly.until > now) || Math.abs(b.x - a.x) > 40) return apagar(b);
-    if (!b.rag || !C.allBodies(world).includes(b.rag.t)) { b.rag = criar(a.x, a.y - 2); b.mente = { pulou: 0, fase: 0, melhor: a.x, desde: now }; }
+    if (!b.rag || !C.allBodies(world).includes(b.rag.t)) { b.rag = criar(a.x, a.y - 2); b.mente = { afog: 0, pulou: 0, fase: 0, melhor: a.x, desde: now }; }
     const m = b.mente, p = b.rag.t.position;
     if (b.jumpT !== a.j) m.pulo = true;
     b.jumpT = 0; b.x = p.x; b.y = p.y;
@@ -971,8 +998,14 @@ botTick = function (now) {
       let x = p.x + 140; while (botGround(L, x, b).air) x += 20;
       apagar(b); b.x = x; b.y = botGround(L, x, b).y - 4; b.quedas = 0; return;
     }
+    perigos(b, now);
     const peer = botPeers.find(q => q.peer === b.peer);
-    if (peer && peer.presence.p) peer.presence.p = pose(b.rag);
+    if (peer && peer.presence.p) {
+      peer.presence.p = pose(b.rag);
+      const A = window.aguaBot, w = A.ler();
+      const naAgua = w.nivel < 398 && p.x > A.B.x + A.B.w && p.x < A.M.x && p.y > w.nivel - 14;
+      peer.presence.pant = { r: raceId, bot: 1, m: b.snork ? 1 : 0, b: b.snork && naAgua ? 1 : 0, ag: 0 };
+    }
   });
 };
 })();
