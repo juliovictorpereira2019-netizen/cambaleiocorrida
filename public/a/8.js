@@ -189,7 +189,7 @@
     }],
     mapas: ['🗺️', 'Mapas', m => {
       m.append(no('h4', { textContent: 'Portais (todas as salas)' }), campo('portal', 'Aviso ao fechar ou abrir (opcional)'));
-      for (const [k, nome] of [[100, '🌴 Pântano do Jacaré'], [98, '🌿 Floresta Amazônica'], [101, '🏗️ Obra do Cambaleio']]) {
+      for (const [k, nome] of [[100, '🌴 Pântano do Jacaré'], [98, '🌿 Floresta Amazônica']]) {
         const f = fechados.includes(k);
         m.append(cartao(nome, f ? 'ninguém consegue largar' : 'liberado para jogar',
           no('span', { className: 'selo' + (f ? ' fechado' : ''), textContent: f ? 'FECHADO' : 'ABERTO' }),
@@ -197,7 +197,7 @@
       }
       m.append(no('h4', { textContent: 'Largada na sua sala' }));
       const sel = no('select', { onchange: e => rascunho.mapa = e.target.value });
-      [[100, 'Pântano do Jacaré'], [98, 'Floresta Amazônica'], [101, 'Obra do Cambaleio'], [1, 'Mapa 1'], [2, 'Mapa 2'], [3, 'Mapa 3'], [4, 'Mapa 4'], [5, 'Mapa 5'], [6, 'Mapa 6'], [99, 'Mapa 99']]
+      [[100, 'Pântano do Jacaré'], [98, 'Floresta Amazônica'], [1, 'Mapa 1'], [2, 'Mapa 2'], [3, 'Mapa 3'], [4, 'Mapa 4'], [5, 'Mapa 5'], [6, 'Mapa 6'], [99, 'Mapa 99'], [101, 'Teste: Vulcão'], [102, 'Teste: Geleira'], [103, 'Teste: Deserto']]
         .forEach(([v, t]) => sel.append(new Option(t, v)));
       sel.value = rascunho.mapa;
       m.append(sel, botao('🏁 Largar agora', () => atual.enviar({ t: 'forcar', n: +rascunho.mapa }), 'verde larga'));
@@ -208,7 +208,7 @@
       const linha = no('div', {}); linha.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px';
       for (let n = 1; n <= 5; n++) linha.append(botao(String(n), () => atual.enviar({ t: 'cfg', c: { minimo: n } }), cfg.minimo === n ? 'verde' : ''));
       m.append(linha, no('h4', { textContent: 'Recurso dos portais' }), no('p', { textContent: 'No modo evento, as moedas da corrida viram 🎟️ moedas de evento.' }));
-      for (const [k, nome] of [[100, '🐊 Pântano do Jacaré'], [98, '🌿 Floresta Amazônica'], [101, '🏗️ Obra do Cambaleio']]) {
+      for (const [k, nome] of [[100, '🐊 Pântano do Jacaré'], [98, '🌿 Floresta Amazônica']]) {
         const ev = (cfg.recurso || {})[k] === 'evento';
         m.append(cartao(nome, ev ? 'ganha moedas de evento' : 'ganha moedas normais',
           botao('Normal', () => atual.enviar({ t: 'cfg', c: { portal: k, recurso: 'normal' } }), ev ? '' : 'verde'),

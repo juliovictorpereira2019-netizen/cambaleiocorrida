@@ -61,7 +61,6 @@ Ficam na carteira assinada pelo servidor. No Render é preciso criar `SEGREDO` (
 |---|---|
 | `floresta.js` | Floresta Amazônica: construção do mapa, chaves, fachada do portal |
 | `pantano.js` e `pantano-percurso.js` | Pântano do Jacaré (o percurso é a base; o `pantano.js` altera por cima) |
-| `obra-cambaleio.js` | Obra do Cambaleio (mapa 101), com três setores inspirados nos JSONs de referência |
 | `4.js` e `9.js` | partes usadas pelos dois mapas e pelo lobby (ainda têm alguns ajustes de cada mapa) |
 | `audio-lobby.js` | só o áudio do lobby (não precisa abrir) |
 

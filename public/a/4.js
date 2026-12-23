@@ -592,7 +592,7 @@ const PWL=[['kg','🦘','#e8a24a'],['sp','⚡','#ffd23f'],['sh','🛡️','#5ab9
 function updMb(){try{const t=lvl<0?'Sair do jogo':'🌀 Voltar ao lobby';document.getElementById('mbo').textContent=t}catch(e){}}
 function updHud(){updMb();try{
  const hh=document.getElementById('hh'),hs=document.getElementById('hs'),hw=document.getElementById('hw');if(!hh||!hs||!hw)return;
- {const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));hud.innerHTML=lvl<0?'🏠 Lobby':(trainMode?'🎯 Treino '+botDifLabel()+' • ':'')+(lvl===99?'🌪️ A Grande Cambaleada':lvl===98?'🌳 Amazônia':lvl===100?'🌴 Percurso':lvl===101?'🏗️ Obra do Cambaleio':'<span class="fb">Fase <b>BETA</b></span>')+' • '+esc(TM.n)}
+ {const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));hud.innerHTML=lvl<0?'🏠 Lobby':(trainMode?'🎯 Treino '+botDifLabel()+' • ':'')+(lvl===99?'🌪️ A Grande Cambaleada':lvl===98?'🌳 Amazônia':lvl===100?'🌴 Percurso':'<span class="fb">Fase <b>BETA</b></span>')+' • '+esc(TM.n)}
  if(hh.children.length!==3){hh.innerHTML='<span>❤️</span><span>❤️</span><span>❤️</span>';hHeart=-1}
  const hv=Math.max(0,Math.min(3,hearts));
  for(let i=0;i<3;i++){const e=hh.children[i];e.classList.toggle('off',i>=hv);
@@ -1419,7 +1419,7 @@ function loop(now){now=now||performance.now();const dt=Math.min(100,now-(lastT||
 let hubL=0,started=false;
 const HUBTH=30;THEMES[HUBTH]={n:'Sala de portais',fx:'poeira',sun:'#ffe9a0',v:{'--sky':'#3a2433','--sky2':'#e0663c','--sea':'#5a3a52','--deep':'#2c1b29','--ground':'#4b2e40','--strip':'#8a7a68'}};
 // k = percurso (valor do seletor #rlsel); on:0 = portal selado
-const PORTALS=[{x:630,k:100,on:1,nm:'Pântano do Jacaré',n:1,c:'#6dff6a',c2:'#ff9a1f'},{x:1106,k:98,on:1,nm:'Floresta Amazônica',n:2,c:'#2fe0d0',c2:'#6a3fd8'},{x:1600,k:101,on:1,nm:'Obra do Cambaleio',n:3,c:'#ffc44d',c2:'#d96b32'}].concat([2060,2520,2980].map((x,i)=>({x,on:0,nm:'Em breve',n:i+4})));
+const PORTALS=[{x:630,k:100,on:1,nm:'Pântano do Jacaré',n:1,c:'#6dff6a',c2:'#ff9a1f'}].concat([{x:1106,k:98,on:1,nm:'Floresta Amazônica',n:2,c:'#2fe0d0',c2:'#6a3fd8'}],[1600,2060,2520,2980].map((x,i)=>({x,on:0,nm:'Em breve',n:i+3})));
 // ---- ranking: 1º = 3 pts, 2º = 2 pts, 3º = 1 pt (só quem chega na bandeira pontua) ----
 let myPts=0,ptsRace=0,lastGain=0,lastGainRace=0,lastBonus=0;try{myPts=Math.max(-9999,parseInt(localStorage.getItem('cambaleio-pts'),10)||0)}catch(e){}
 function awardPts(){if(!myFin||ptsRace===raceId)return;ptsRace=raceId;lastBonus=0;if(trainMode){bump('t');lastGain=0;lastGainRace=raceId;tm+='  🎯 Treino: não conta pontos';tt=300;return}const pos=standings().findIndex(q=>q.me),g0=pos===0?3:pos===1?2:pos===2?1:0,bn=(typeof megaBonus==='function'&&megaBonus())?1:0,g=g0+bn;lastBonus=bn;if(bn&&window.CARTEIRA)CARTEIRA.bonus();bump('r');if(pos===0)bump('w');lastGain=g;lastGainRace=raceId;
@@ -1474,7 +1474,6 @@ function drawHub(ink,c){
   if(on){const gl=cx.createRadialGradient(px,320,20,px,320,150);gl.addColorStop(0,P.c+'66');gl.addColorStop(1,P.c+'00');cx.fillStyle=gl;cx.fillRect(px-150,170,300,240)}
   if(P.k===98)fachadaFloresta(px,ink);
   else if(P.k===100)fachadaPantano(px,ink);
-  else if(P.k===101&&typeof fachadaObra==='function')fachadaObra(px,ink);
   else{
   // torres laterais
   [-78,78].forEach(d=>{bx(d-22,226,44,168,parede);tri([[d-30,228],[d,158],[d+30,228]],telha);bx(d-30,222,60,9,ouro);
@@ -1494,7 +1493,7 @@ function drawHub(ink,c){
   // escadaria com tapete
   [0,1].forEach(i=>bx(-58-i*16,388+i*6,116+i*32,7,i?sombra:parede));
   if(on){cx.fillStyle='#d8344a';cx.beginPath();cx.moveTo(px-20,388);cx.lineTo(px+20,388);cx.lineTo(px+28,401);cx.lineTo(px-28,401);cx.closePath();cx.fill()}
-  if(P.k===98)frenteFloresta(px,ink);else if(P.k===100)frentePantano(px,ink);else if(P.k===101&&typeof frenteObra==='function')frenteObra(px,ink);
+  if(P.k===98)frenteFloresta(px,ink);else if(P.k===100)frentePantano(px,ink);
   placa(px,150,P.nm,ink,on||!!P.k);
   cx.textAlign='center';
   if(R&&st==='play'&&prof<60&&Math.abs(mx-px)<60){const m=on?(isTouch()?'Toque em 🚪 para entrar!':'Aperte ENTER para entrar!'):'🔒 Selado';cx.font='bold 13px "Trebuchet MS",sans-serif';const w2=cx.measureText(m).width+20;rr(px-w2/2,108,w2,23,10);cx.fillStyle='rgba(0,0,0,.75)';cx.fill();cx.fillStyle='#fff';cx.fillText(m,px,124)}
