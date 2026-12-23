@@ -208,6 +208,9 @@ const puxar = eu => {
   tm = (eu ? '🕹️ Alavanca puxada!' : '🕹️ Um jogador puxou a alavanca!') + (acc.snorkel ? ' Prepare-se!' : ' Pegue a MÁSCARA!'); tt = 180;
 };
 const contando = () => t0 && Date.now() - t0 < ESPERA * 1000;
+// ciclo (multiplayer): enche, fica cheia CHEIA segundos, baixa e a alavanca volta
+const CHEIA = 8, SUBIDA = (400 - CHEIO) / SOBE;
+let descendo = false;
 const rival = q => !q.isMe && q.presence && q.presence.pant && q.presence.pant.r === raceId;
 const solta = (t, x, y, vx, vy, vida, r) => { if (fx.length < 160) fx.push({ t, x, y, vx, vy, v: vida, max: vida, r }); };
 const respingo = (x, y, n) => { for (let i = 0; i < n; i++) solta('g', x + Math.random() * 30 - 15, y, Math.random() * 5 - 2.5, -2 - Math.random() * 4, 34, 2 + Math.random() * 2.5); };
@@ -237,7 +240,7 @@ shortTick = function (now) {
   if (raceId !== corrida || raceSt !== 'go') { corrida = raceId; t0 = 0; }
   if (raceSt === 'go' && !t0 && peersNow().some(q => rival(q) && q.presence.pant.ag)) puxar(false);
   // o que os outros precisam saber: máscara, boia e alavanca
-  const est = { r: raceId, m: acc.snorkel && st === 'play' ? 1 : 0, b: temBoia && st === 'play' ? 1 : 0, ag: t0 ? 1 : 0 }, sig = JSON.stringify(est);
+  const est = { r: raceId, m: acc.snorkel && st === 'play' ? 1 : 0, b: temBoia && st === 'play' ? 1 : 0, ag: contando() ? 1 : 0 }, sig = JSON.stringify(est);
   if (raceSt === 'go' && sig !== enviado) { enviado = sig; pres({ pant: est }); }
   if (st !== 'play' || raceSt !== 'go') { if (raceSt !== 'go') reset(); return; }
   const p = R.t.position;
@@ -248,6 +251,7 @@ shortTick = function (now) {
     for (let i = 0; i < 18; i++) solta('e', MASC, 375, Math.cos(i * .35) * 3.5, Math.sin(i * .35) * 3.5, 30, 3);
   }
   if (!t0 && Math.abs(p.x - ALAV) < 30 && p.y > 310) puxar(true);
+  if (t0 && (Date.now() - t0) / 1000 >= ESPERA + SUBIDA * 2 + CHEIA) { t0 = 0; tm = '🕹️ A água baixou! Puxe a alavanca para encher de novo.'; tt = 160; }
   if (contando()) {
     const n = Math.ceil(ESPERA - (Date.now() - t0) / 1000);
     if (n !== seg) { seg = n; SFX.play('beep'); }
@@ -256,7 +260,10 @@ shortTick = function (now) {
   on = !!t0 && !contando();
   if (on && !antes) { SFX.play('splash'); tm = acc.snorkel ? '🌊 A água está subindo! Segure PULAR para nadar.' : '⚠️ A água está subindo! Pegue a MÁSCARA!'; tt = 160; }
   // a altura vem do relógio, então quem morreu volta vendo a água no mesmo ponto
-  nivel = on ? Math.max(CHEIO, 400 - ((Date.now() - t0) / 1000 - ESPERA) * SOBE) : 400;
+  const dt = on ? (Date.now() - t0) / 1000 - ESPERA : 0, volta = dt - SUBIDA - CHEIA;
+  nivel = !on ? 400 : volta > 0 ? Math.min(400, CHEIO + volta * SOBE) : Math.max(CHEIO, 400 - dt * SOBE);
+  if (on && volta > 0 && !descendo) { tm = '🌊 A água está baixando!'; tt = 120; }
+  descendo = on && volta > 0;
   const naAgua = on && p.x > (p.y < B.topo ? B.x : POCO) && p.x < M.x && p.y > nivel - 14;
   if (naAgua !== molhado) { molhado = naAgua; if (on) { respingo(p.x, nivel, 14); SFX.play('splash'); } }
   if (naAgua && acc.snorkel) {
@@ -414,6 +421,8 @@ const INI = 4750, FIM = 6150, MOLA = 4690, TETO = -110, ALT = 30, QUEDA = 340, V
 const TORAS_ALTAS = [[4905, 250, 165, 34, .024, 0], [5270, 250, 165, 40, .028, 2.1], [5640, 240, 165, 40, .03, 4], [5985, 220, 165, 34, .026, 1]];
 let toras = [], mola = 0, limpo = false;
 const dentro = x => x >= INI && x < FIM;
+// barreira no chão depois da mola: por baixo não passa (o lançamento voa por cima dela)
+const BAR_X = MOLA + 55, BAR_TOPO = 200, BAR_BASE = 430;
 // atalho das copas: agora passa por cima da viga dos troncos e termina onde terminava antes
 const COPA_Y = -230, COPA_FIM = 7580;
 const copas = () => {
@@ -439,6 +448,7 @@ load = function (n) {
   _ld(n); toras = []; mola = 0;
   if (n !== 100) return;
   copas();
+  const bar = B.rectangle(BAR_X, (BAR_TOPO + BAR_BASE) / 2, 26, BAR_BASE - BAR_TOPO, { isStatic: true, friction: 0 }); bar.label = 'pant'; C.add(world, bar);
   jrCv = null;   // a entrada da caverna ficava embaixo deste trecho
   birds.filter(q => dentro(q.x)).forEach(q => C.remove(world, q.b)); birds = birds.filter(q => !dentro(q.x));
   saws.filter(q => dentro(q.x)).forEach(q => C.remove(world, q.b)); saws = saws.filter(q => !dentro(q.x));
@@ -474,7 +484,7 @@ shortTick = function (now) {
     if (euEm) { n++; lado += (p.x - t.b.position.x) / (t.w / 2); }
     rivais.forEach(([x, y]) => { if (emCima(t, x, y)) { n++; lado += (x - t.b.position.x) / (t.w / 2); } });
     t.v = (t.v + (Math.min(n, 3) * 16 - t.peso) * .02) * .93; t.peso += t.v;
-    t.vi = (t.vi + (Math.max(-1, Math.min(1, lado)) * .1 - t.inc) * .02) * .92; t.inc += t.vi;
+    t.vi = (t.vi + (Math.max(-1, Math.min(1, lado)) * .26 - t.inc) * .025) * .91; t.inc += t.vi;
     // o balanço segue o relógio da corrida, então todos os jogadores veem igual
     const s = PF() * t.vel + t.fase, x = t.x + Math.sin(s) * t.amp, y = t.y - Math.sin(s) * Math.sin(s) * 8 + t.peso, ang = t.inc + Math.cos(s) * .035;
     const dx = x - t.b.position.x, antes = euEm ? altura(t, p.x) : 0;
@@ -514,6 +524,12 @@ drawGhosts = function (ink) {
         cx.fillStyle = '#4a4a4a'; [-1, 1].forEach(d => { cx.fillRect(d * (t.w / 2 - 38) - 7, -ALT / 2 - 5, 14, 8); cx.strokeRect(d * (t.w / 2 - 38) - 7, -ALT / 2 - 5, 14, 8); });
         cx.restore();
       });
+      // barreira: estacas de madeira com placa
+      cx.lineWidth = 3; cx.strokeStyle = INK; cx.fillStyle = '#6b4423';
+      cx.beginPath(); cx.moveTo(BAR_X - 13, BAR_BASE); cx.lineTo(BAR_X - 13, BAR_TOPO + 14); cx.lineTo(BAR_X, BAR_TOPO); cx.lineTo(BAR_X + 13, BAR_TOPO + 14); cx.lineTo(BAR_X + 13, BAR_BASE); cx.closePath(); cx.fill(); cx.stroke();
+      [250, 340].forEach(y => { cx.fillStyle = '#4a4a4a'; cx.fillRect(BAR_X - 16, y, 32, 9); cx.strokeRect(BAR_X - 16, y, 32, 9); });
+      cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.arc(BAR_X, 295, 19, 0, 7); cx.fill(); cx.stroke();
+      cx.font = '900 20px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = INK; cx.fillText('⛔', BAR_X, 296); cx.textBaseline = 'alphabetic';
       // mola no chão
       const ap = fr - mola < 14 ? (fr - mola) * 2.2 : Math.sin(fr * .1) * 2 + 4;
       cx.strokeStyle = INK; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(MOLA - 16, 398); for (let i = 1; i <= 4; i++) cx.lineTo(MOLA + (i % 2 ? 16 : -16), 398 - i * (10 + ap) / 4); cx.stroke();
