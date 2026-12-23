@@ -55,3 +55,14 @@ quando o servidor reinicia.
 
 ## Missões diárias
 Ficam na carteira assinada pelo servidor. No Render é preciso criar `SEGREDO` (16+ caracteres) e nunca trocar.
+
+## Onde fica cada código (public/a)
+| Arquivo | O que tem |
+|---|---|
+| `floresta.js` | Floresta Amazônica: construção do mapa, chaves, fachada do portal |
+| `pantano.js` e `pantano-percurso.js` | Pântano do Jacaré (o percurso é a base; o `pantano.js` altera por cima) |
+| `obra-cambaleio.js` | Obra do Cambaleio (mapa 101), com três setores inspirados nos JSONs de referência |
+| `4.js` e `9.js` | partes usadas pelos dois mapas e pelo lobby (ainda têm alguns ajustes de cada mapa) |
+| `audio-lobby.js` | só o áudio do lobby (não precisa abrir) |
+
+A ordem dos scripts no `index.html` importa. Arquivo novo também precisa entrar na lista `FILES` do `server.js`.

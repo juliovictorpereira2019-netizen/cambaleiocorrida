@@ -237,7 +237,7 @@ load = function (n) {
   birds.filter(q => fora(q.x)).forEach(q => Matter.Composite.remove(world, q.b)); birds = birds.filter(q => !fora(q.x));
   gms.filter(q => q.x1 > CORTE).forEach(q => Matter.Composite.remove(world, q.b)); gms = gms.filter(q => q.x1 <= CORTE);
   saws.filter(q => fora(q.x)).forEach(q => Matter.Composite.remove(world, q.b)); saws = saws.filter(q => !fora(q.x));
-  [B, M].forEach(o => { const b = Matter.Bodies.rectangle(o.x + o.w / 2, (o.topo + 400) / 2, o.w, 400 - o.topo, { isStatic: true, friction: 0 }); b.label = 'pant'; Matter.Composite.add(world, b); });
+  [B, M].forEach(o => { const b = Matter.Bodies.rectangle(o.x + o.w / 2, (o.topo + 400) / 2, o.w, 400 - o.topo, { isStatic: true, friction: 0 }); b.label = 'pant'; if (o === M) b.plugin.muro = 1; Matter.Composite.add(world, b); });
   climbs.push({ x: B.x - 20, y: B.topo, w: 20, h: 400 - B.topo });
 };
 const _st = shortTick;

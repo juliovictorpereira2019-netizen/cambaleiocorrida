@@ -38,10 +38,10 @@ const MIN = () => config.minimo;
 const MAX_SALA = 30;
 const CONTAGEM = 3600;         // ms de contagem regressiva do jogo
 const TEMPO_MINIMO = 8000;     // chegada mais rápida que isso é recusada
-const MAPAS = [1, 2, 3, 4, 5, 6, 98, 99, 100];
+const MAPAS = [1, 2, 3, 4, 5, 6, 98, 99, 100, 101];
 const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 // só estes arquivos podem ser baixados
-const FILES = Object.fromEntries(['index.html', 'a/1.css', 'a/2.css', 'a/3.js', 'a/4.js', 'a/5.js', 'a/6.js', 'a/7.js', 'a/8.js', 'a/dev.js', 'a/pantano.js']
+const FILES = Object.fromEntries(['index.html', 'a/1.css', 'a/2.css', 'a/3.js', 'a/audio-lobby.js', 'a/4.js', 'a/floresta.js', 'a/pantano-percurso.js', 'a/9.js', 'a/5.js', 'a/6.js', 'a/7.js', 'a/8.js', 'a/dev.js', 'a/pantano.js', 'a/obra-cambaleio.js']
   .map(f => [f === 'index.html' ? '/' : '/' + f, [f, TIPOS[f.split('.').pop()]]]));
 
 const server = http.createServer((req, res) => {
@@ -57,17 +57,17 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
 const enviar = (p, msg) => p.ws.readyState === 1 && p.ws.send(JSON.stringify(msg));
 const livres = sala => [...sala.values()].filter(p => p.pres.nm && !p.corrida && !p.invisivel).sort((a, b) => a.entrou - b.entrou);
 
-const PORTAIS = [98, 100];     // Floresta Amazônica e Pântano do Jacaré
+const PORTAIS = [98, 100, 101];     // Floresta Amazônica e Pântano do Jacaré
 // mapa -> aviso do admin; vale para TODAS as salas.
 // A Floresta Amazônica (98) começa fechada; o admin abre. PORTAIS_FECHADOS muda esse padrão.
 const fechados = new Map((process.env.PORTAIS_FECHADOS ?? '98').split(',').map(Number)
-  .filter(n => n === 98 || n === 100)
-  .map(n => [n, '🔒 Portal ' + (n === 98 ? 'Floresta Amazônica' : 'Pântano do Jacaré') + ' fechado.']));
+  .filter(n => n === 98 || n === 100 || n === 101)
+  .map(n => [n, '🔒 Portal ' + (n === 98 ? 'Floresta Amazônica' : n === 100 ? 'Pântano do Jacaré' : 'Obra do Cambaleio') + ' fechado.']));
 const estadoConfig = () => ({ t: 'config', ...config, protegido: carteira.ativa });
 const estadoPortais = () => ({ t: 'portais', fechados: [...fechados.keys()] });
 const paraTodos = msg => { for (const sala of salas.values()) for (const q of sala.values()) enviar(q, msg); };
 
-// Revezamento: só um dos dois portais fica aberto, e eles trocam a cada RODIZIO_MIN minutos (0 desliga).
+// Revezamento entre os portais originais; Obra do Cambaleio permanece disponível.
 // Segue o relógio, então reiniciar o servidor não zera a vez. O que o admin mudar vale até a próxima troca.
 const RODIZIO_MS = Number(process.env.RODIZIO_MIN ?? 60) * 60000;
 let vez = null;
@@ -220,7 +220,7 @@ function admin(sala, p, m) {
     if (c.titulosPadrao === true) config.titulos = TITULOS_PADRAO;
     salvarConfig(); paraTodos(estadoConfig());
   } else if (m.t === 'portal' && PORTAIS.includes(m.n)) {
-    const nomePortal = m.n === 98 ? 'Floresta Amazônica' : 'Pântano do Jacaré';
+    const nomePortal = m.n === 98 ? 'Floresta Amazônica' : m.n === 100 ? 'Pântano do Jacaré' : 'Obra do Cambaleio';
     const texto = typeof m.msg === 'string' ? m.msg.trim().slice(0, 100) : '';
     const aviso = (m.fechar ? '🔒 ' : '🔓 ') + (texto || 'Portal ' + nomePortal + (m.fechar ? ' fechado.' : ' aberto.'));
     if (m.fechar) fechados.set(m.n, aviso); else fechados.delete(m.n);
