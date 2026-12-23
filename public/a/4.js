@@ -2817,9 +2817,9 @@ function jrFauna(ink,lo,hi,rr){
   for(let k=Math.floor(lo/170);k<=hi/170;k++){if(hs(k*3.1)<=.5||hs(k*1.3)<.55)continue;const lx=k*170+hs(k*1.7)*90,ly=436+22+hs(k+3)*70,hop=Math.max(0,Math.sin(t*.04+k*2))>.92?-10:0;
     E(lx,ly-8+hop,10,8,'#3fd04a');E(lx-6,ly-15+hop,4.5,4.5,'#fff');E(lx+6,ly-15+hop,4.5,4.5,'#fff');cx.fillStyle='#111';cx.fillRect(lx-6,ly-16+hop,2,3);cx.fillRect(lx+5,ly-16+hop,2,3)}
   // araras no lugar dos pássaros
-  birds.forEach(o=>{const p=o.b.position;if(o.b.plugin.dead||p.x>hi||p.x<lo)return;const mau=fr-(o.b.plugin.atk??-999)<110,C=(c,v)=>mau?v||'#ff1f1f':c;const d=(p.x-(o.lx===undefined?p.x:o.lx))>=0?1:-1;o.lx=p.x;o.dr=o.dr||1;if(Math.abs(p.x-o.lx)>=0)o.dr=d||o.dr;
-    cx.save();cx.translate(p.x,p.y);cx.scale(o.dr,1);const fl=Math.sin(t*.35+o.ph)*.9;
-    cx.fillStyle=C('#2f6fe0');cx.beginPath();cx.moveTo(-26,6);cx.lineTo(-44,12);cx.lineTo(-24,0);cx.fill();cx.strokeStyle=ink;cx.lineWidth=2;cx.stroke();
+  birds.forEach(o=>{const p=o.b.position;if(o.b.plugin.dead||p.x>hi||p.x<lo)return;const mau=fr-(o.b.plugin.atk??-999)<110,C=(c,v)=>mau?v||'#ff1f1f':c;
+    cx.save();cx.translate(p.x,p.y);cx.scale(o.b.plugin.dir||1,1);
+    cx.fillStyle=C('#2f6fe0');cx.beginPath();cx.moveTo(-13,7);cx.lineTo(-40,12);cx.lineTo(-15,-3);cx.fill();cx.strokeStyle=ink;cx.lineWidth=2;cx.stroke();
     E(0,2,19,11,C('#e0334c'));const bt=Math.sin(t*.35+o.ph);cx.save();cx.translate(-1,0);cx.scale(1,bt<0?Math.min(-.35,bt):Math.max(.35,bt));E(-5,-11,7,14,C('#2f6fe0','#b30000'),-.45);E(-4,-8,3,7,C('#ffd23f','#b30000'),-.45);cx.restore();
     E(17,-5,9,9,C('#e0334c'));E(21,-5,5,6,C('#fff3dc'));cx.fillStyle=C('#ffd23f');cx.beginPath();cx.moveTo(24,-8);cx.quadraticCurveTo(38,-6,31,5);cx.lineTo(25,0);cx.fill();cx.stroke();cx.fillStyle='#111';cx.fillRect(18,-8,3,3);cx.restore();
     if(mau)jrAlertas.push([p.x,p.y-30]);});

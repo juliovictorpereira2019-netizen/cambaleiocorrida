@@ -85,7 +85,7 @@ jrCroc = function (x, y, i) {
 };
 
 // ponte quebrada (tábuas que balançam) e plataformas que inclinam
-const PLAT = [{ x: 4815, w: 70, a: 0 }, { x: 4920, w: 70, a: 5 }, { x: 5025, w: 70, a: 0 }, { x: 3635, w: 90, g: .12 }, { x: 10620, w: 80, g: .1 }];
+const PLAT = [{ x: 4815, w: 70, a: 0 }, { x: 4920, w: 70, a: 5 }, { x: 5025, w: 70, a: 0 }, { x: 3635, w: 90, g: .12 }];
 let cips = [{ x: 5700, f: 0 }, { x: 5960, f: 3 }], preso = null, solta = 0, antes = false, corpos = [];
 const _ld = load;
 load = function (n) {
@@ -116,7 +116,6 @@ shortTick = function (now) {
     return;
   }
   if (fr > solta && fr - ground > 4) for (const o of cips) { const q = ponta(o); if (Math.hypot(p.x - q.x, p.y - q.y) < 45) { preso = o; ponta0 = q.x; tm = '🌿 Agarrou o cipó! PULE para soltar.'; tt = 90; return; } }
-  const j = jato(); if (Math.abs(p.x - 9945) < 30 && j.k > 180 && Math.abs(p.y - j.y) < 34) hurt('🐊 O jacaré saltador te pegou!', 1);
   if (jrCv && jrInCave(p)) for (let i = 0; i < 3; i++) { const s = estal(i); if (s.k > 160 && Math.abs(p.x - s.x) < 22 && Math.abs(p.y - s.y - 20) < 34) hurt('🪨 Uma estalactite caiu em você!', 1); }
 };
 let ponta0 = 0;
@@ -138,10 +137,6 @@ drawGhosts = function (ink) {
   // prensa e TNT: avisos antes do ataque
   const k = fr % 260; if (k > 130 && k < 225) { aviso(7965, 300); cx.fillStyle = 'rgba(255,60,40,' + (.25 + .2 * Math.sin(fr * .3)) + ')'; cx.fillRect(7927, 394, 76, 8); }
   if (jrT && fr - jrT < 110) { const t = fr - jrT; cx.strokeStyle = '#ff4d3a'; cx.lineWidth = 4; cx.setLineDash([10, 8]); cx.beginPath(); cx.arc(2900, 380, 80, 0, 7); cx.stroke(); cx.setLineDash([]); cx.fillStyle = '#fff'; cx.font = '900 34px sans-serif'; cx.textAlign = 'center'; if (t < 100) cx.fillText(Math.ceil((100 - t) / 33), 2900, 270); }
-  // jacaré saltador da reta final: bolhas avisam
-  const j = jato();
-  if (j.k > 120 && j.k <= 180) for (let i = 0; i < 4; i++) el(9925 + i * 13, 440 - (fr * 2 + i * 9) % 24, 4, 4, '#cde08a');
-  if (j.k > 180) { el(9945, j.y + 12, 20, 30, '#5b8f31'); [-1, 1].forEach(d => { el(9945 + d * 11, j.y - 26, 8, 22, '#5b8f31', d * .4); el(9945 + d * 9, j.y + 2, 5, 5, '#ffe14d'); }); }
   // chegada: luz dourada e confete
   const g = cx.createRadialGradient(11140, 300, 10, 11140, 300, 320); g.addColorStop(0, 'rgba(255,220,90,.45)'); g.addColorStop(1, 'rgba(255,220,90,0)'); cx.fillStyle = g; cx.fillRect(10820, -20, 640, 640);
   for (let i = 0; i < 30; i++) { cx.fillStyle = ['#ffd23f', '#ff5fa2', '#6dff6a', '#6ac8ff'][i % 4]; cx.fillRect(11000 + i * 47 % 280 + Math.sin(fr * .05 + i) * 8, (fr * 1.5 + i * 53) % 380, 6, 9); }
@@ -157,8 +152,8 @@ drawGhosts = function (ink) {
 
 // ===== parte 12: travessia final vira a passarela do vilarejo (só visual, desenhada atrás das caixas) =====
 (() => {
-const INK = '#14180c', INI = 8600, FIM = 11100;
-const PLACAS = [[8620, '⚠️ Tábuas podres', 'Não pare!'], [9130, '🪵 Tronco no balanço', 'Vá junto!'], [9500, '🐍 Cobra solta', 'Use as caixas'], [10060, '🔨 Esmagadores', 'Espere subir'], [10340, '🔺 Espinhos', 'Pule alto'], [10720, '🥥 Chuva de cocos', 'Olhe a sombra']];
+const INK = '#14180c', INI = 10320, FIM = 11100;
+const PLACAS = [];
 const ret = (x, y, w, h, c) => { cx.fillStyle = c; cx.fillRect(x, y, w, h); cx.strokeRect(x, y, w, h); };
 const _dg = drawGhosts;
 drawGhosts = function (ink) {
@@ -169,6 +164,7 @@ drawGhosts = function (ink) {
   cx.save(); cx.strokeStyle = INK; cx.lineWidth = 3; cx.textAlign = 'center';
   LV[100].p.filter(a => a[1] === 400 && a[0] + a[2] > INI).forEach(([x, y, w]) => {
     if (x > hi || x + w < lo) return;
+    if (x < INI) { w -= INI - x; x = INI; }
     const n = Math.round(w / 140), passo = (w - 24) / n;
     for (let i = 0; i <= n; i++) {                                 // postes com lampião e corda
       const px = x + 12 + i * passo;
@@ -194,10 +190,88 @@ drawGhosts = function (ink) {
 };
 })();
 
+// ===== parte 15: travessia final: alavanca, água subindo, máscara de mergulho e muro gigante =====
+(() => {
+const INK = '#14180c', CORTE = 8600, B = { x: 8700, w: 160, topo: 170 }, M = { x: 9500, w: 700, topo: -180 };
+const POCO = B.x + B.w, ALAV = 8930, MASC = 9420, CHEIO = M.topo - 16;
+let on = false, nivel = 400, afog = 0, feito = false;
+const reset = () => { on = false; nivel = 400; afog = 0; };
+const limpar = () => {
+  const L = LV[100]; if (feito || !L) return; feito = true;
+  const antes = a => a[0] < CORTE;
+  L.p = L.p.filter(antes); L.p.push([CORTE, 400, 2620]);
+  ['cb', 'rk', 'sp', 'bd', 'sw', 'ch', 'co', 'tn', 'ms'].forEach(k => { if (L[k]) L[k] = L[k].filter(antes); });
+};
+const _ld = load;
+load = function (n) {
+  if (n === 100) limpar();
+  _ld(n); reset();
+  if (n !== 100) return;
+  const fora = x => x > CORTE && x < 11100;
+  birds.filter(q => fora(q.x)).forEach(q => Matter.Composite.remove(world, q.b)); birds = birds.filter(q => !fora(q.x));
+  gms.filter(q => q.x1 > CORTE).forEach(q => Matter.Composite.remove(world, q.b)); gms = gms.filter(q => q.x1 <= CORTE);
+  saws.filter(q => fora(q.x)).forEach(q => Matter.Composite.remove(world, q.b)); saws = saws.filter(q => !fora(q.x));
+  [B, M].forEach(o => { const b = Matter.Bodies.rectangle(o.x + o.w / 2, (o.topo + 400) / 2, o.w, 400 - o.topo, { isStatic: true, friction: 0 }); b.label = 'pant'; Matter.Composite.add(world, b); });
+  climbs.push({ x: B.x - 20, y: B.topo, w: 20, h: 400 - B.topo });
+};
+const _st = shortTick;
+shortTick = function (now) {
+  _st(now);
+  if (lvl !== 100 || !R) return;
+  boxes = boxes.filter(b => b.x < CORTE || b.x > 10300);
+  if (st !== 'play' || raceSt !== 'go') { if (raceSt !== 'go') reset(); return; }
+  const p = R.t.position;
+  if (p.x > CORTE && p.x < M.x) jetT = 0;                    // jetpack não passa por cima do desafio
+  if (Math.abs(p.x - (B.x - 10)) < 30) stam = 100;
+  if (!acc.snorkel && Math.abs(p.x - MASC) < 34 && p.y > 320) { acc.snorkel = 1; SFX.play('key'); tm = '🤿 Máscara de mergulho! Agora puxe a alavanca.'; tt = 160; updHud(); }
+  if (!on && Math.abs(p.x - ALAV) < 30 && p.y > 310) { on = true; SFX.play('splash'); tm = acc.snorkel ? '🌊 A água vai subir! Segure PULAR para nadar.' : '⚠️ A água vai subir! Pegue a MÁSCARA!'; tt = 200; }
+  if (on && nivel > CHEIO) nivel = Math.max(CHEIO, nivel - 1.8);
+  const naAgua = on && p.x > (p.y < B.topo ? B.x : POCO) && p.x < M.x && p.y > nivel - 14;
+  if (naAgua) {
+    jrVel(null, R.t.velocity.y * .88 + (nivel + 6 - p.y) * .014 - (puloTecla() ? .7 : 0)); ground = fr; air = 70;
+    if (!acc.snorkel && nivel < 340) { tm = '🫧 Sem máscara! Corra para pegar!'; tt = 30; if (++afog > 240) { afog = 0; die('🤿 Sem a máscara de mergulho você se afogou!'); } }
+  }
+};
+const ret = (x, y, w, h, c) => { cx.fillStyle = c; cx.fillRect(x, y, w, h); cx.strokeRect(x, y, w, h); };
+const bloco = o => {
+  ret(o.x, o.topo, o.w, 402 - o.topo, '#80483a');
+  cx.fillStyle = 'rgba(0,0,0,.22)'; for (let i = 0; i < o.w * (400 - o.topo) / 2600; i++) cx.fillRect(o.x + 8 + hs(i * 3.3) * (o.w - 18), o.topo + 8 + hs(i * 7.7) * (385 - o.topo), 3, 3);
+  cx.fillStyle = '#3f8a2a'; for (let x = o.x + 14; x < o.x + o.w - 10; x += 16) { cx.beginPath(); cx.moveTo(x - 10, o.topo); cx.lineTo(x, o.topo - 16 - hs(x) * 8); cx.lineTo(x + 10, o.topo); cx.fill(); }
+};
+const _dg = drawGhosts;
+drawGhosts = function (ink) {
+  _dg(ink);
+  if (lvl !== 100 || !R || (raceSt !== 'go' && raceSt !== 'count')) return;
+  const p = R.t.position; if (p.x < CORTE - 900 || p.x > M.x + M.w + 900) return;
+  cx.save(); cx.strokeStyle = INK; cx.lineWidth = 3; cx.lineCap = 'round';
+  bloco(B); bloco(M);
+  // cano
+  cx.lineWidth = 34; cx.beginPath(); cx.moveTo(POCO, 225); cx.quadraticCurveTo(POCO + 48, 225, POCO + 48, 280); cx.stroke(); cx.strokeStyle = '#3f93b0'; cx.lineWidth = 28; cx.stroke(); cx.strokeStyle = INK; cx.lineWidth = 3;
+  if (on && nivel > 285) { cx.fillStyle = 'rgba(140,220,240,.75)'; cx.fillRect(POCO + 37, 282, 22, Math.max(0, nivel - 282)); }
+  // alavanca
+  const ax = on ? 26 : -26; cx.lineWidth = 7; cx.beginPath(); cx.moveTo(ALAV, 396); cx.lineTo(ALAV + ax, 346); cx.stroke(); cx.lineWidth = 3;
+  ret(ALAV - 24, 388, 48, 14, '#3f93b0'); cx.fillStyle = on ? '#4fd14f' : '#e0334c'; cx.beginPath(); cx.arc(ALAV + ax, 342, 12, 0, 7); cx.fill(); cx.stroke();
+  // máscara de mergulho
+  if (!acc.snorkel) {
+    cx.fillStyle = '#9fe4f5'; cx.beginPath(); cx.roundRect(MASC - 20, 374, 40, 22, 9); cx.fill(); cx.stroke();
+    cx.strokeStyle = '#1f7fb0'; cx.lineWidth = 7; cx.beginPath(); cx.moveTo(MASC - 20, 388); cx.lineTo(MASC - 30, 388); cx.lineTo(MASC - 30, 352); cx.stroke(); cx.strokeStyle = INK; cx.lineWidth = 3;
+    const s = Math.sin(fr * .12) * 6; cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(MASC, 362 + s); cx.lineTo(MASC - 13, 344 + s); cx.lineTo(MASC - 5, 344 + s); cx.lineTo(MASC - 5, 320 + s); cx.lineTo(MASC + 5, 320 + s); cx.lineTo(MASC + 5, 344 + s); cx.lineTo(MASC + 13, 344 + s); cx.closePath(); cx.fill(); cx.stroke();
+  }
+  // água
+  if (on) {
+    const onda = x => nivel + Math.sin(fr * .06 + x * .02) * 4, ini = nivel < B.topo ? B.x : POCO;
+    cx.fillStyle = 'rgba(60,165,190,.45)'; cx.beginPath(); cx.moveTo(ini, onda(ini)); for (let x = ini; x <= M.x; x += 20) cx.lineTo(x, onda(x));
+    cx.lineTo(M.x, 402); cx.lineTo(POCO, 402); if (ini === B.x) { cx.lineTo(POCO, B.topo); cx.lineTo(B.x, B.topo); } cx.fill();
+    cx.strokeStyle = 'rgba(230,255,255,.8)'; cx.beginPath(); for (let x = ini; x <= M.x; x += 20) cx[x === ini ? 'moveTo' : 'lineTo'](x, onda(x)); cx.stroke();
+  }
+  cx.restore();
+};
+})();
+
 // ===== parte 3: desafios no estilo do vídeo (caixas e armário empurráveis, tora presa por molas) =====
 (() => {
 const INK = '#14180c', B = Matter.Bodies, C = Matter.Composite, K = Matter.Constraint;
-const CAIXAS = [{ x: 4350, y: 370, w: 60, h: 60, t: 'c' }, { x: 8320, y: 358, w: 56, h: 84, t: 'a' }, { x: 9580, y: 370, w: 60, h: 60, t: 'c' }, { x: 9760, y: 370, w: 60, h: 60, t: 'c' }];
+const CAIXAS = [{ x: 4350, y: 370, w: 60, h: 60, t: 'c' }, { x: 8320, y: 358, w: 56, h: 84, t: 'a' }];
 const MOLAS = [[9255, 130], [9375, 130]];
 let cx_ = [], tora = null;
 const _ld = load;
@@ -206,7 +280,7 @@ load = function (n) {
   if (n === 100 && LV[100].ms.some(m => m[0] === 9290)) { LV[100].ms = LV[100].ms.filter(m => m[0] !== 9290); _ld(n); }   // a tora móvel vira a tora de molas
   if (n !== 100) return;
   cx_ = CAIXAS.map(o => { const b = B.rectangle(o.x, o.y, o.w, o.h, { density: o.t === 'a' ? .0016 : .0009, friction: .5, frictionStatic: .7, chamfer: { radius: 2 } }); b.label = 'caixa'; b.o = o; C.add(world, b); return b; });
-  tora = B.rectangle(9315, 404, 200, 26, { isStatic: true, friction: 1, frictionStatic: 3 }); tora.label = 'toramola'; C.add(world, tora);
+
 };
 const _sc = shortTick;
 shortTick = function (now) {
@@ -256,16 +330,6 @@ shortTick = function (now) {
   _st(now);
   if (lvl !== 100 || !R || st !== 'play' || raceSt !== 'go') return;
   const p = R.t.position;
-  const T = PF() % 1800; nivel = T < 600 ? N0 : T < 780 ? N0 - (N0 - N1) * (T - 600) / 180 : T < 1500 ? N1 : T < 1680 ? N1 + (N0 - N1) * (T - 1500) / 180 : N0;
-  on = nivel < N0; fluxo = T >= 600 && T < 780;
-  if (T === 540 && p.x > 7800 && p.x < 9600) { tm = '🌊 Atenção: o cano vai abrir e a maré do lago vai subir!'; tt = 200; }
-  if (T === 600) SFX.play('splash');
-  if (T >= 1500 && criadas) { flut.forEach(b => C.remove(world, b)); flut = []; criadas = false; }
-  if (on && nivel <= N1 && !criadas) { criadas = true; flut = [8720, 8900, 9080].map(x => { const b = B.rectangle(x, 300, 56, 56, { density: .0012, friction: .6, frictionAir: .02 }); b.label = 'caixa'; C.add(world, b); return b; }); }
-  flut.forEach(b => { if (b.position.y > nivel - 6) { Matter.Body.setVelocity(b, { x: b.velocity.x * .97, y: b.velocity.y * .85 + (nivel - 22 - b.position.y) * .014 }); } });
-  if (on && nivel < N0 - 20 && p.x > G0 && p.x < G1 && p.y > nivel - 14) {   // nadando
-    jrVel(null, R.t.velocity.y * .88 + (nivel + 6 - p.y) * .014 - (puloTecla() ? .7 : 0)); ground = fr; air = 70;
-  }
   const pj = puloTecla(); if (jrC.on && fr - jrC.f0 < 24 && pj && !pjAnt) { jrC = { on: 0 }; jrW = null; jrVel(null, -12); inv = fr + 90; tm = '💨 Você escapou do jacaré!'; tt = 120; SFX.play('splash'); } pjAnt = pj;
   const w = fio(); if (w.ativo) bolhas(w.c).forEach(x => { if (Math.abs(p.x - x) < 24 && p.y > 300) hurt('⚡ O fio soltou uma descarga!', 1); });
 };
@@ -275,16 +339,6 @@ drawGhosts = function (ink) {
   _dg(ink);
   if (lvl !== 100 || !R || (raceSt !== 'go' && raceSt !== 'count')) return;
   const p = R.t.position; cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round';
-  if (Math.abs(p.x - 9030) < 1000) {
-    cx.strokeStyle = INK; cx.lineWidth = 22; cx.beginPath(); cx.moveTo(8640, -80); cx.lineTo(8640, 150); cx.quadraticCurveTo(8640, 190, 8680, 190); cx.stroke();
-    cx.strokeStyle = '#4e8fa8'; cx.lineWidth = 16; cx.stroke();
-    if (fluxo) { cx.fillStyle = 'rgba(150,215,235,.7)'; cx.fillRect(8674, 190, 12, nivel - 190); for (let i = 0; i < 5; i++) { cx.fillStyle = '#fff'; cx.fillRect(8672 + Math.sin(fr + i) * 6, 190 + (fr * 6 + i * 70) % (nivel - 190), 4, 4); } }
-    if (nivel < N0 - 2) {
-      cx.fillStyle = 'rgba(70,150,170,.42)'; cx.beginPath(); cx.moveTo(G0, 540); for (let x = G0; x <= G1; x += 20) cx.lineTo(x, nivel + Math.sin(fr * .06 + x * .02) * 4); cx.lineTo(G1, 540); cx.fill();
-      cx.strokeStyle = 'rgba(230,255,255,.6)'; cx.lineWidth = 2; cx.beginPath(); for (let x = G0; x <= G1; x += 20) cx[x === G0 ? 'moveTo' : 'lineTo'](x, nivel + Math.sin(fr * .06 + x * .02) * 4); cx.stroke();
-    }
-    flut.forEach(b => { cx.save(); cx.translate(b.position.x, b.position.y); cx.rotate(b.angle); cx.lineWidth = 3; cx.strokeStyle = INK; cx.fillStyle = '#c9983f'; cx.fillRect(-28, -28, 56, 56); cx.strokeRect(-28, -28, 56, 56); cx.strokeStyle = '#7a5520'; cx.strokeRect(-22, -22, 44, 44); cx.beginPath(); cx.moveTo(-22, -22); cx.lineTo(22, 22); cx.moveTo(22, -22); cx.lineTo(-22, 22); cx.stroke(); cx.restore(); });
-  }
   if (Math.abs(p.x - 7590) < 900) {
     const w = fio(); POSTES.forEach(x => { cx.fillStyle = '#5a4630'; cx.fillRect(x - 5, 285, 10, 120); cx.fillRect(x - 18, 285, 36, 6); });
     cx.strokeStyle = INK; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(POSTES[0], 292); cx.quadraticCurveTo(7590, 340, POSTES[1], 292); cx.stroke();
@@ -547,63 +601,3 @@ draw = function () {
 };
 })();
 
-// ===== parte 13: desafios da travessia final (pêndulo, esmagadores, rei jacaré e cocos) =====
-(() => {
-const INK = '#14180c', PEN = { x: 9845, y: 140, l: 232 }, ESM = [[10085, 0], [10490, 100]], COCOS = [[10790, 0], [10900, 60], [11000, 120]];
-let feriu = false, premiado = false;
-const pend = () => { const a = Math.sin(PF() * .035) * 1.05; return { x: PEN.x + Math.sin(a) * PEN.l, y: PEN.y + Math.cos(a) * PEN.l }; };
-const esm = f => { const k = (PF() + f) % 200; return { k, aviso: k >= 100 && k < 140, y: k < 140 ? 190 : k < 150 ? 190 + (k - 140) * 17 : k < 175 ? 360 : 360 - (k - 175) * 6.8 }; };   // y = base do bloco
-const coco = f => { const k = (PF() + f) % 180; return { k, aviso: k >= 70 && k < 130, y: k < 130 ? -60 : -60 + (k - 130) * 11.5 }; };
-const rei = () => { const k = (PF() + 90) % 210; return { k, aviso: k >= 110 && k < 160, alt: k >= 160 ? Math.sin((k - 160) / 50 * Math.PI) : 0 }; };
-const _ld = load;
-load = function (n) { _ld(n); feriu = false; if (raceSt !== 'go') premiado = false; };
-const _st = shortTick;
-shortTick = function (now) {
-  _st(now);
-  if (lvl !== 100 || !R || st !== 'play' || raceSt !== 'go') return;
-  const p = R.t.position, dano = m => { const h = hearts; hurt(m, 6); if (hearts < h) feriu = true; };
-  if (p.y > 560) return;
-  const q = pend(); if (Math.hypot(p.x - q.x, p.y - q.y) < 40) dano('⛓️ O pêndulo de espinhos te pegou!');
-  ESM.forEach(([x, f]) => { const e = esm(f); if (e.k >= 140 && e.k < 175 && Math.abs(p.x - x) < 36 && p.y - 30 < e.y) dano('🔨 Esmagado!'); });
-  COCOS.forEach(([x, f]) => { const c = coco(f); if (c.k >= 130 && Math.abs(p.x - x) < 24 && Math.abs(p.y - c.y) < 34) dano('🥥 Coco na cabeça!'); });
-  const r = rei(); if (r.alt > .35 && Math.abs(p.x - 10620) < 44 && p.y > 440 - r.alt * 150) dano('👑 O Rei Jacaré te mordeu!');
-  if (!premiado && !feriu && p.x > 11090) { premiado = true; coins += 15; sc(); updHud(); tm = '🏆 Travessia perfeita! +15 moedas'; tt = 180; }
-};
-const aviso = (x, y) => { if (fr % 16 < 10) { cx.fillStyle = '#ffd23f'; cx.strokeStyle = INK; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(x, y - 24); cx.lineTo(x - 17, y + 5); cx.lineTo(x + 17, y + 5); cx.closePath(); cx.fill(); cx.stroke(); cx.fillStyle = INK; cx.font = '900 18px sans-serif'; cx.textAlign = 'center'; cx.fillText('!', x, y + 1); } };
-const bola = (x, y, r, c) => { cx.fillStyle = c; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.stroke(); };
-const _dg = drawGhosts;
-drawGhosts = function (ink) {
-  _dg(ink);
-  if (lvl !== 100 || !R || (raceSt !== 'go' && raceSt !== 'count')) return;
-  const p = R.t.position; if (p.y > 560 || p.x < 8900) return;
-  cx.save(); cx.strokeStyle = INK; cx.lineWidth = 3;
-  // pêndulo
-  const q = pend(); cx.fillStyle = '#4a3218'; cx.fillRect(PEN.x - 40, PEN.y - 16, 80, 16); cx.lineWidth = 7; cx.beginPath(); cx.moveTo(PEN.x, PEN.y); cx.lineTo(q.x, q.y); cx.stroke(); cx.lineWidth = 3;
-  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + fr * .05; cx.fillStyle = '#d8dde4'; cx.beginPath(); cx.moveTo(q.x + Math.cos(a) * 36, q.y + Math.sin(a) * 36); cx.lineTo(q.x + Math.cos(a + .35) * 20, q.y + Math.sin(a + .35) * 20); cx.lineTo(q.x + Math.cos(a - .35) * 20, q.y + Math.sin(a - .35) * 20); cx.fill(); cx.stroke(); }
-  bola(q.x, q.y, 23, '#5d646d');
-  // esmagadores
-  ESM.forEach(([x, f]) => {
-    const e = esm(f), t = e.aviso ? Math.sin(fr * 2) * 3 : 0;
-    cx.fillStyle = '#4a3218'; cx.fillRect(x - 46, 40, 92, 18); cx.fillStyle = '#8a8f96'; cx.fillRect(x - 6, 58, 12, e.y - 118);
-    cx.fillStyle = '#7a4e26'; cx.fillRect(x - 32 + t, e.y - 64, 64, 64); cx.strokeRect(x - 32 + t, e.y - 64, 64, 64); cx.fillStyle = '#555b63'; cx.fillRect(x - 32 + t, e.y - 16, 64, 16); cx.strokeRect(x - 32 + t, e.y - 16, 64, 16);
-    cx.fillStyle = e.aviso && fr % 10 < 5 ? '#ff4d3a' : 'rgba(0,0,0,.3)'; cx.fillRect(x - 32, 394, 64, 7);
-    if (e.aviso) aviso(x, 300);
-  });
-  // rei jacaré no vão
-  const r = rei();
-  if (r.aviso) { for (let i = 0; i < 7; i++) { cx.fillStyle = '#e4f5b0'; cx.beginPath(); cx.arc(10590 + i * 10, 452 - (fr * 2 + i * 11) % 30, 4, 0, 7); cx.fill(); } aviso(10620, 330); }
-  if (r.alt > 0) {
-    const y = 500 - r.alt * 170; cx.fillStyle = '#4f7d2c'; cx.beginPath(); cx.moveTo(10582, 540); cx.lineTo(10588, y + 40); cx.lineTo(10652, y + 40); cx.lineTo(10658, 540); cx.fill(); cx.stroke();
-    [-1, 1].forEach(d => { cx.fillStyle = '#5b8f31'; cx.beginPath(); cx.moveTo(10620 + d * 8, y + 46); cx.quadraticCurveTo(10620 + d * 54, y + 10, 10620 + d * (16 + r.alt * 14), y - 46); cx.lineTo(10620 + d * 4, y + 24); cx.closePath(); cx.fill(); cx.stroke(); cx.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { const ty = y - 28 + i * 18; cx.beginPath(); cx.moveTo(10620 + d * 22, ty); cx.lineTo(10620 + d * 8, ty + 6); cx.lineTo(10620 + d * 22, ty + 12); cx.fill(); } bola(10620 + d * 30, y + 34, 9, '#ffe14d'); });
-    cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.moveTo(10600, y + 64); cx.lineTo(10600, y + 44); cx.lineTo(10610, y + 54); cx.lineTo(10620, y + 40); cx.lineTo(10630, y + 54); cx.lineTo(10640, y + 44); cx.lineTo(10640, y + 64); cx.closePath(); cx.fill(); cx.stroke();
-  }
-  // cocos
-  COCOS.forEach(([x, f]) => {
-    const c = coco(f);
-    cx.fillStyle = 'rgba(0,0,0,' + (c.aviso ? .25 + (c.k - 70) / 150 : .12) + ')'; cx.beginPath(); cx.ellipse(x, 399, c.aviso ? 8 + (c.k - 70) / 3 : 8, 5, 0, 0, 7); cx.fill();
-    if (c.aviso) aviso(x, 150);
-    if (c.k >= 130 && c.y < 390) { bola(x, c.y, 16, '#7a5230'); [[-5, -3], [5, -3], [0, 6]].forEach(([a, b]) => { cx.fillStyle = INK; cx.beginPath(); cx.arc(x + a, c.y + b, 2.5, 0, 7); cx.fill(); }); }
-  });
-  cx.restore();
-};
-})();
