@@ -7,3 +7,9 @@ if (DEV_PANTANO && !location.search.includes('lobby')) addEventListener('load', 
   startRace(Date.now(), 100);
   setInterval(() => document.getElementById('tut')?.remove(), 500); // sem as dicas de boas-vindas
 }, 300));
+// Teste do mapa novo: abra o jogo com ?construcao no fim do endereço (ex.: ?lobby&construcao).
+if (location.search.includes('construcao')) addEventListener('load', () => setTimeout(() => {
+  document.getElementById('cpj')?.click(); document.getElementById('je')?.remove();
+  document.getElementById('menu').hidden = true; started = true; trainMode = true;
+  startRace(Date.now(), OBRA);
+}, 600));
