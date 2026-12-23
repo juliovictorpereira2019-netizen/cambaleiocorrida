@@ -197,7 +197,7 @@
       }
       m.append(no('h4', { textContent: 'Largada na sua sala' }));
       const sel = no('select', { onchange: e => rascunho.mapa = e.target.value });
-      [[100, 'Pântano do Jacaré'], [98, 'Floresta Amazônica'], [1, 'Mapa 1'], [2, 'Mapa 2'], [3, 'Mapa 3'], [4, 'Mapa 4'], [5, 'Mapa 5'], [6, 'Mapa 6'], [99, 'Mapa 99']]
+      [[101, '🚧 Em Construção'], [100, 'Pântano do Jacaré'], [98, 'Floresta Amazônica'], [1, 'Mapa 1'], [2, 'Mapa 2'], [3, 'Mapa 3'], [4, 'Mapa 4'], [5, 'Mapa 5'], [6, 'Mapa 6'], [99, 'Mapa 99']]
         .forEach(([v, t]) => sel.append(new Option(t, v)));
       sel.value = rascunho.mapa;
       m.append(sel, botao('🏁 Largar agora', () => atual.enviar({ t: 'forcar', n: +rascunho.mapa }), 'verde larga'));
