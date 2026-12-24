@@ -62,10 +62,12 @@ function ecBalanca(p,c){
  if(dy>0&&(embaixo(c.x,c.y-54,52)||embaixo(p.x,p.y-34,8)))return;
  Body.setPosition(ecBal,{x:ecBal.position.x,y:ecBal.position.y+dy});
  if(temCaixa){Body.setPosition(ecCx,{x:c.x,y:c.y+dy});Body.setVelocity(ecCx,{x:ecCx.velocity.x,y:0})}
- if(naBal||(temCaixa&&naCaixa))R.parts.forEach(b=>Body.setPosition(b,{x:b.position.x,y:b.position.y+dy}));
+ if((naBal||(temCaixa&&naCaixa))&&R.t.velocity.y>-2){ground=fr;R.parts.forEach(b=>Body.setPosition(b,{x:b.position.x,y:b.position.y+dy}))}
 }
 // a caixa está ao alcance (e o boneco não está em pé nela)
 function ecPerto(p,c){return Math.abs(c.x-p.x)<140&&Math.abs(c.y-p.y)<170&&!(Math.abs(p.x-c.x)<50&&p.y<c.y-75)}
+// usa o agarrar do próprio jogo: mesma animação de puxar e empurrar das caixas do Pântano
+function ecPegar(b,dist){if(!gb&&hang<0){gb=b;gdx=(b.position.x<R.t.position.x?-1:1)*dist}}
 function ecMover(x,y){const dx=x-R.t.position.x,dy=y-R.t.position.y;R.parts.forEach(b=>{Body.setPosition(b,{x:b.position.x+dx,y:b.position.y+dy});Body.setVelocity(b,{x:0,y:0})})}
 
 Events.on(engine,'beforeUpdate',()=>{
@@ -82,21 +84,12 @@ Events.on(engine,'beforeUpdate',()=>{
  const c=ecCx.position,naAgua=p.x>AGUA.x&&p.x<AGUA.x+AGUA.w&&p.y>AGUA.y;
  ecBalanca(p,c);
  ecPortao(p,pega);
- // subindo numa quina: primeiro para cima, depois para dentro
- if(ecSubida){const s=ecSubida;s.t++;
-  ecMover(s.t<14?s.x0:s.x0+(s.x1-s.x0)*(s.t-14)/10,s.t<14?s.y0+(s.y1-s.y0)*s.t/14:s.y1);
-  if(s.t>=24)ecSubida=null;return}
- if((pega||pulo)&&fr-ground>4){
-  const q=!(pega&&ecPerto(p,c))&&AGARRA.find(q=>Math.abs(p.x-q.x)<45&&q.y-p.y>-75&&q.y-p.y<15);
-  if(q){ecSubida={t:0,x0:p.x,y0:p.y,x1:q.x+q.l*30,y1:q.y-43};return}
- }
  // caixa: segure E ou Shift para arrastar (na água dá para erguer)
- if(pega&&ecPerto(p,c)){
-  const alvoX=p.x+(c.x<p.x?-72:72);
-  // só ergue a caixa dentro da água (até a linha d'água); fora dela só arrasta,
-  // senão dá para pular em cima dela e sair voando
+ if(pega&&ecPerto(p,c))ecPegar(ecCx,77);
+ if(pega&&gb===ecCx){
+  // só ergue a caixa dentro da água; fora dela só arrasta
   const sobe=c.x>AGUA.x&&c.x<AGUA.x+AGUA.w&&c.y>AGUA.y-40,dy=Math.max(p.y-12,AGUA.y-10)-c.y;
-  Body.setVelocity(ecCx,{x:Math.max(-7,Math.min(7,(alvoX-c.x)*.25)),y:sobe?Math.max(-7,Math.min(7,dy*.25)):ecCx.velocity.y});
+  if(sobe)Body.setVelocity(ecCx,{x:ecCx.velocity.x,y:Math.max(-7,Math.min(7,dy*.25))});
  }
  if(c.y>900)ecReporCaixa();
  // segundo ponto de surgimento
@@ -113,7 +106,7 @@ drawBoxes=function(ink){
  const r=(q,cor)=>{cx.fillStyle=cor;cx.fillRect(q.x,q.y,q.w,q.h)};
  const ponto=(x,y)=>r({x:x-6,y:y-6,w:12,h:12},'#f0c828');
  cx.save();
- CHAO.forEach(q=>r(q,'#86503c'));AGARRA.forEach(q=>ponto(q.x,q.y));
+ CHAO.forEach(q=>ecBloco(q,ink));
  const t=ecBal.position.y-BAL.h/2,m=BAL.x+BAL.w/2;
  cx.strokeStyle=ink;cx.lineWidth=3;cx.beginPath();cx.moveTo(BAL.x+8,t);cx.lineTo(BAL.x+8,-60);cx.moveTo(BAL.x+BAL.w-8,t);cx.lineTo(BAL.x+BAL.w-8,-60);cx.stroke();
  r({x:m-BAL.w/2,y:t,w:BAL.w,h:BAL.h},'#bd8a52');cx.strokeRect(BAL.x,t,BAL.w,BAL.h);
@@ -163,7 +156,7 @@ load=function(n){
 const em=(p,x,y,m)=>Math.abs(p.x-x)<m&&Math.abs(p.y+43-y)<30;
 function ecPos(b,x,y){const dx=x-b.position.x,dy=y-b.position.y,q=b.bounds,p=R.t.position;
  // leva o boneco junto quando ele está em cima
- if((dx||dy)&&p.x>q.min.x-10&&p.x<q.max.x+10&&Math.abs(p.y+43-q.min.y)<14)R.parts.forEach(k=>Body.setPosition(k,{x:k.position.x+dx,y:k.position.y+dy}));
+ if((dx||dy)&&p.x>q.min.x-10&&p.x<q.max.x+10&&Math.abs(p.y+43-q.min.y)<14&&R.t.velocity.y>-2){ground=fr;R.parts.forEach(k=>Body.setPosition(k,{x:k.position.x+dx,y:k.position.y+dy}))}
  Body.setPosition(b,{x,y})}
 const passo=(v,a,s)=>v+Math.max(-s,Math.min(s,a-v));
 Events.on(engine,'beforeUpdate',()=>{
@@ -182,7 +175,7 @@ Events.on(engine,'beforeUpdate',()=>{
  ecPos(ecB.d,2195,Y+10+d3.bal);ecPos(ecB.e,2005,Y+10-d3.bal);
  // 3: o portão só fica aberto com peso no botão (arraste a caixa até lá)
  const c=ecC2.position;
- if(pega&&Math.abs(c.x-p.x)<120&&Math.abs(c.y-p.y)<90&&p.y>c.y-60)Body.setVelocity(ecC2,{x:Math.max(-7,Math.min(7,(p.x+(c.x<p.x?-62:62)-c.x)*.25)),y:ecC2.velocity.y});
+ if(pega&&Math.abs(c.x-p.x)<120&&Math.abs(c.y-p.y)<90&&p.y>c.y-60)ecPegar(ecC2,62);
  const peso=em(p,1720,Y,40)||(Math.abs(c.x-1720)<55&&Math.abs(c.y+40-Y)<10);
  d3.porta=passo(d3.porta,peso?1:0,peso?1/20:1/150);
  Body.setPosition(ecB.porta,{x:G3.x+45,y:G3.y+60-d3.porta*120});
@@ -207,7 +200,7 @@ drawBoxes=function(ink){
  const corpo=(b,c)=>{const q=b.bounds;r(q.min.x,q.min.y,q.max.x-q.min.x,q.max.y-q.min.y,c)};
  const botao=(x,y,on)=>r(x-18,y-8,36,8,on?'#4caf50':'#d63c3c');
  const txt=(s,x,y)=>{cx.fillStyle='#fff';cx.font='bold 16px sans-serif';cx.textAlign='center';cx.fillText(s,x,y)};
- BAIXO.forEach(q=>r(q.x,q.y,q.w,q.h,'#86503c'));
+ BAIXO.forEach(q=>ecBloco(q,ink));
  r(2900,990-d3.agua*130,250,d3.agua*130,'rgba(20,160,235,.55)');
  corpo(ecB.flut,'#e6961e');botao(2960,990,d3.enche);
  corpo(ecB.e,'#bd8a52');corpo(ecB.d,'#bd8a52');
@@ -255,7 +248,7 @@ drawBoxes=function(ink){
  draw4(ink);if(lvl!==OBRA||!esm)return;
  cx.save();cx.strokeStyle=ink;cx.lineWidth=3;
  const r=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h);cx.strokeRect(x,y,w,h)};
- for(const q of [PREMIO,PILAR])r(q.x,q.y,q.w,q.h,'#86503c');
+ for(const q of [PREMIO,PILAR])ecBloco(q,ink);
  r(3060,esm.position.y-60,90,120,'#8d909c');
  r(BOTAO_A.x-18,BOTAO_A.y-8,36,8,rampa?'#4caf50':'#d63c3c');
  if(rampa){cx.fillStyle='#000';cx.font='bold 22px sans-serif';cx.textAlign='center';cx.fillText(Math.ceil(rampaT/60)+'s',BOTAO_A.x,BOTAO_A.y-60)}
@@ -292,9 +285,6 @@ drawBoxes=function(ink){
 };
 // ===== baú, água que enche e animais =====
 LV[OBRA].it.push([2860,870,'snorkel']); // snorkel ao lado do poço que enche
-// [emoji, x, chão, quanto anda]  em cima: deserto | embaixo: bichos de debaixo da terra (só enfeite)
-const BICHOS=[['🐪',180,400,60],['🦂',1700,50,70],['🦎',2500,170,60],['🐍',3150,140,50],
- ['🦇',650,760,120],['🐀',1400,900,90],['🕷️',2450,840,20],['🐜',3300,760,60]];
 let molhado=false;
 const load6=load;
 load=function(n){
@@ -311,13 +301,33 @@ Events.on(engine,'beforeUpdate',()=>{
 const draw6=drawBoxes;
 drawBoxes=function(ink){
  draw6(ink);if(lvl!==OBRA)return;
- const t=performance.now()/1000;
- cx.save();cx.textAlign='center';cx.fillStyle='#000';cx.font='30px sans-serif';
- BICHOS.forEach(([e,x,y,a],i)=>cx.fillText(e,x+Math.sin(t*.6+i*2)*a,y-4));
+ cx.save();cx.textAlign='center';ecFauna(ink);
  // placa de aviso
  cx.fillStyle='#ffd23f';cx.strokeStyle=ink;cx.lineWidth=3;cx.fillRect(2780,790,190,34);cx.strokeRect(2780,790,190,34);
  cx.fillStyle='#000';cx.font='bold 15px sans-serif';cx.fillText('⚠️ ESTE POÇO ENCHE',2875,813);
  cx.restore();
 };
+// terra com textura e capim, no estilo do Pântano
+function ecBloco(q,ink){
+ cx.save();cx.fillStyle='#6f4a2c';cx.fillRect(q.x,q.y,q.w,q.h);
+ cx.fillStyle='rgba(40,20,10,.25)';for(let i=0;i<q.w*q.h/2500;i++)cx.fillRect(q.x+4+(i*67)%Math.max(1,q.w-10),q.y+14+(i*41)%Math.max(1,q.h-20),5,4);
+ cx.strokeStyle=ink;cx.lineWidth=3;cx.strokeRect(q.x,q.y,q.w,q.h);
+ cx.fillStyle='#5f9a32';cx.fillRect(q.x,q.y,q.w,9);
+ cx.beginPath();for(let x=q.x+8;x<q.x+q.w-8;x+=34){cx.moveTo(x,q.y);cx.lineTo(x+4,q.y-10);cx.lineTo(x+8,q.y)}cx.fillStyle='#5f9a32';cx.fill();cx.restore();
+}
+// animais do Pântano (só enfeite): sapos, jacarés, macacos e araras
+function ecFauna(ink){
+ const t=fr,E=(x,y,rx,ry,c,rot)=>{cx.fillStyle=c;cx.beginPath();cx.ellipse(x,y,rx,ry,rot||0,0,7);cx.fill();cx.lineWidth=2;cx.strokeStyle=ink;cx.stroke()};
+ [[900,412],[2015,262]].forEach(([x,y],i)=>jrCroc(x+Math.sin(t*.01+i)*60,y+Math.sin(t*.05+i)*2,-1-i,E));
+ [[250,400],[2480,170],[1330,900],[2420,900]].forEach(([x,y],i)=>{const h=Math.max(0,Math.sin(t*.04+i*2))>.92?-12:0,q=y-14+h;
+  E(x,q,15,12,'#35c040');E(x-6,q-13,6,6,'#fff');E(x+7,q-13,6,6,'#fff');cx.fillStyle='#111';cx.fillRect(x-6,q-14,2,3);cx.fillRect(x+7,q-14,2,3);E(x-11,y-3+h,6,4,'#2f9a3a');E(x+11,y-3+h,6,4,'#2f9a3a')});
+ [[350,120],[2560,-90],[700,640]].forEach(([x,y],i)=>{const a=Math.sin(t*.035+i*2)*.45,mx=x+Math.sin(a)*130,my=y+Math.cos(a)*130;
+  cx.strokeStyle='#2f7a35';cx.lineWidth=5;cx.beginPath();cx.moveTo(x,y);cx.lineTo(mx,my-22);cx.stroke();
+  E(mx,my+10,12,16,'#9a6a35');E(mx,my-8,12,11,'#9a6a35');E(mx-11,my-10,5,5,'#c9985a');E(mx+11,my-10,5,5,'#c9985a');E(mx,my-4,8,6,'#f1cf9c');cx.fillStyle='#111';cx.fillRect(mx-5,my-11,2.5,3);cx.fillRect(mx+3,my-11,2.5,3)});
+ [[1600,-60],[2950,-60]].forEach(([x0,y0],i)=>{const x=x0+Math.sin(t*.012+i*3)*180,y=y0+Math.sin(t*.05+i)*14,d=Math.cos(t*.012+i*3)<0?-1:1,b=Math.sin(t*.35+i);
+  cx.save();cx.translate(x,y);cx.scale(d,1);E(-24,5,16,4,'#2f6fe0',-.2);E(0,2,19,11,'#e0334c');E(-4,-8,7,14*Math.max(.35,Math.abs(b)),'#2f6fe0',-.45);E(17,-5,9,9,'#e0334c');E(21,-5,5,6,'#fff3dc');E(28,-3,6,4,'#ffd23f',.5);cx.fillStyle='#111';cx.fillRect(18,-8,3,3);cx.restore()});
+}
+// escalada original nas quinas: [x da borda da zona, topo, altura]
+LV[OBRA].cl=AGARRA.map(q=>[q.l<0?q.x+20:q.x,q.y,q.y===50?100:80]);
 // sem atalhos automáticos (canhão, caverna, vórtice): eles pulariam o quebra-cabeça
 for(const nome of ['spawnPaths','spawnCaves','spawnTreeways','spawnPoolWarp']){const orig=window[nome];window[nome]=n=>{if(n!==OBRA)orig(n)}}
