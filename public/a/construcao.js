@@ -17,7 +17,7 @@ const PORTA2=R4([1750,640,50,260]);
 const ESPINHOS=[[1800,585,300],[2300,1060,300],[1100,1060,350],[300,1060,350]]; // [x, y do fundo, largura]
 const CHEGADA={x:110,y:900};
 const PONTOS=[[100,400],[1270,250],[2160,250],[2860,900],[2200,900],[1660,900],[1030,900],[220,900]];
-const BOTOES={atalho:{x:520,y:400},portao:{x:2180,y:250},agua:{x:2990,y:900},ponte:{x:1500,y:900},motor:{x:850,y:980}};
+const BOTOES={atalho:{x:575,y:400},portao:{x:2180,y:250},agua:{x:2990,y:900},ponte:{x:1500,y:900},motor:{x:850,y:980}};
 const SEG_PORTAO=4,SEG_ATALHO=8,SEG_PONTE=5;
 
 LV[OBRA]={th:1,p:[[-10,400,610]],wt:[[600,400,600,200],[750,900,200,80]],
@@ -34,7 +34,7 @@ load=function(n){
  obraLoad(n);ob=null;if(n!==OBRA)return;
  [...TERRA,...PAREDES,PILAR,APOIO].forEach(q=>fixo(q));
  Composite.allBodies(world).forEach(b=>{if(b.label==='goal')Body.setPosition(b,{x:CHEGADA.x,y:CHEGADA.y-70})});
- ob={volta:{x:100,y:400},ed:false,t:0,abre:0,abrindo:false,rampa:null,rampaT:0,agua:0,enche:false,porta:0,bal:0,ponte:0,q:0,motor:0,
+ ob={pis:{},espera:0,volta:{x:100,y:400},ed:false,t:0,abre:0,abrindo:false,rampa:null,rampaT:0,agua:0,enche:false,porta:0,bal:0,ponte:0,q:0,motor:0,
   portao:fixo(PORTAO),elev:fixo(ELEV,{friction:1}),porta2:fixo(PORTA2),
   balE:fixo(R4([2340,900,90,20])),balD:fixo(R4([2470,900,90,20])),
   balsa:fixo(R4([3080,900,120,40])),tab:fixo(R4([1100,1500,350,20])),mov:fixo(R4([520,900,120,20])),
@@ -85,6 +85,9 @@ Events.on(engine,'beforeUpdate',()=>{
  if(typeof tm==='string'&&tm.startsWith('Atalhos'))tm='';
  for(const [x,y] of PONTOS)if(Math.abs(p.x-x)<50&&Math.abs(p.y+43-y)<30&&(ob.volta.x!==x||ob.volta.y!==y)){ob.volta={x,y};avisa('🚩 Ponto salvo!',100)}
 
+ // botões: basta pisar (o 🤚 / E também serve)
+ const pisado=b=>Math.abs(p.x-b.x)<30&&Math.abs(p.y+43-b.y)<22;
+ const toca=(nome,b)=>{const em=pisado(b),novo=em&&!ob.pis[nome];ob.pis[nome]=em;return novo||(aperta&&perto(p,b))};
  // caixas: segure agarrar para arrastar
  for(const c of [ob.c1,ob.c2]){
   const k=c.position,t=c.plugin.t,emCima=Math.abs(p.x-k.x)<t/2+8&&p.y<k.y-t/2-20;
@@ -104,13 +107,14 @@ Events.on(engine,'beforeUpdate',()=>{
   if(temCaixa&&!noElev&&!ob.dica){ob.dica=true;avisa('Caixa no elevador! Agora suba você.')}
  }
  // atalho por tempo
- if(aperta&&perto(p,BOTOES.atalho)&&!ob.rampa){
-  const b=Bodies.rectangle(900,332,620,14,{isStatic:true,friction:1,angle:Math.atan2(-150,600)});b.label='solid';b.plugin={muro:1};Composite.add(world,b);
+ ob.espera=pisado(BOTOES.atalho)&&!ob.rampa?ob.espera+1:0;
+ if((ob.espera>30||(aperta&&perto(p,BOTOES.atalho)))&&!ob.rampa){
+  const b=Bodies.rectangle(900,332,620,14,{isStatic:true,friction:1,angle:Math.atan2(-150,600)});b.label='atalho';b.plugin={};Composite.add(world,b);
   ob.rampa=b;ob.rampaT=SEG_ATALHO*60;avisa('Atalho aberto! Corra!',120)}
  if(ob.rampa&&--ob.rampaT<=0){Composite.remove(world,ob.rampa);ob.rampa=null}
 
  // PORTÃO: abre depressa, desce devagar
- if(aperta&&perto(p,BOTOES.portao)){ob.abrindo=true;avisa('Portão abrindo! Corra!',100)}
+ if(toca('portao',BOTOES.portao)){ob.abrindo=true;avisa('Portão abrindo! Corra!',100)}
  ob.abre=ob.abrindo?Math.min(1,ob.abre+1/20):Math.max(0,ob.abre-1/(SEG_PORTAO*60));
  if(ob.abre===1)ob.abrindo=false;
  Body.setPosition(ob.portao,{x:PORTAO.x+50,y:PORTAO.y+60-ob.abre*120});
@@ -122,7 +126,7 @@ Events.on(engine,'beforeUpdate',()=>{
   if(q>0&&p.x>2712&&p.x<2808&&y+55>p.y-28&&p.y<250)die('O pilão te esmagou!')}
 
  // 1: a água sobe e leva a balsa até o prêmio
- if(aperta&&perto(p,BOTOES.agua)&&!ob.enche){ob.enche=true;avisa('A água está subindo! Suba na balsa.')}
+ if(toca('agua',BOTOES.agua)&&!ob.enche){ob.enche=true;avisa('A água está subindo! Suba na balsa.')}
  ob.agua=passo(ob.agua,ob.enche?1:0,1/300);
  obraPos(ob.balsa,3140,920-ob.agua*135);
  // 2: balança dupla
@@ -136,12 +140,12 @@ Events.on(engine,'beforeUpdate',()=>{
   Body.setPosition(ob.porta2,{x:1775,y:770-ob.porta*250});
   if(!peso&&!pisa&&ob.porta<1&&p.x>PORTA2.x-6&&p.x<PORTA2.x+56&&p.y>640&&900-ob.porta*250>p.y-25)die('A porta te esmagou!')}
  // 4: o pilar tomba e vira ponte
- if(aperta&&perto(p,BOTOES.ponte)){ob.ponte=SEG_PONTE*60;avisa('O pilar tombou! Corra!')}
+ if(toca('ponte',BOTOES.ponte)){ob.ponte=SEG_PONTE*60;avisa('O pilar tombou! Corra!')}
  if(ob.ponte)ob.ponte--;
  ob.q=passo(ob.q,ob.ponte?1:0,ob.ponte?1/30:1/60);
  {const a=-Math.PI/2-ob.q*Math.PI/2;Body.setAngle(ob.tab,a);Body.setPosition(ob.tab,{x:1461+175*Math.cos(a),y:910+175*Math.sin(a)})}
  // 5: o botão no fundo da água liga a plataforma
- if(aperta&&Math.abs(p.x-BOTOES.motor.x)<60&&p.y>905&&!ob.motor){ob.motor=1;avisa('Plataforma ligada!')}
+ if(Math.abs(p.x-BOTOES.motor.x)<50&&p.y+43>BOTOES.motor.y-30&&!ob.motor){ob.motor=1;avisa('Plataforma ligada!')}
  if(ob.motor)ob.motor++;
  obraPos(ob.mov,475-115*Math.cos(Math.max(0,ob.motor-1)/90+Math.PI),910);
  // espinhos
@@ -205,13 +209,13 @@ drawBoxes=function(ink){
  // chegada
  cx.beginPath();cx.moveTo(90,900);cx.lineTo(90,800);borda();for(let i=0;i<4;i++)for(let j=0;j<3;j++){cx.fillStyle=(i+j)%2?'#111':'#fff';cx.fillRect(90+i*12,800+j*12,12,12)}
  // placas
- texto('Mergulhe e leve a caixa ao elevador',800,300);texto('Atalho (8 s)',520,330);texto('Portão',2180,160);texto('Pilão!',2640,190);
+ texto('Mergulhe e leve a caixa ao elevador',800,300);texto('Atalho: pise e espere',530,330);texto('Portão',2180,160);texto('Pilão!',2640,190);
  texto('Desça pela escada ↓',2945,190);texto('1 · Poço que enche',3060,700);texto('2 · Balança dupla',2450,740);texto('3 · Peso no botão',1920,740);
  texto('4 · Pilar-ponte',1540,740);texto('5 · Desafio final',850,740);texto('CHEGADA',125,745);
  // contagem regressiva
  cx.font='bold 22px sans-serif';cx.textAlign='center';cx.lineWidth=4;cx.strokeStyle=ink;cx.fillStyle='#fff';
  const n=(v,x,y)=>{if(v>0){const s=Math.ceil(v/60)+'s';cx.strokeText(s,x,y);cx.fillText(s,x,y)}};
- n(ob.rampaT>0&&ob.rampa?ob.rampaT:0,520,380);n(ob.abrindo?0:ob.abre*SEG_PORTAO*60,2350,110);n(ob.ponte,1500,860);
+ n(ob.rampaT>0&&ob.rampa?ob.rampaT:0,575,360);n(ob.abrindo?0:ob.abre*SEG_PORTAO*60,2350,110);n(ob.ponte,1500,860);
  cx.restore();
 };
 // escada de descida (entre os dois blocos do fim)
