@@ -20,7 +20,11 @@ const CHEGADA={x:110,y:900};
 const PONTOS=[[100,400],[1270,250],[2160,250],[2860,900],[2200,900],[1660,900],[1030,900],[220,900]];
 const BOTOES={portao:{x:2180,y:250},agua:{x:2990,y:900},ponte:{x:1500,y:900},motor:{x:850,y:980}};
 const CAM_ALT=330,MAPA_BAIXO=640,MAPA_LARGURA=3420;
-const SEG_PORTAO=4,SEG_PONTE=5;
+// câmera: posição do boneco na tela (0 = esquerda, 1 = direita) e altura
+let obraCamF=.42;
+window.obraCamX=(x,y)=>{const alvo=y>620?.6:.4;obraCamF+=(alvo-obraCamF)*.04;return obraCamF};
+window.obraCamY=y=>y>620?290:CAM_ALT;
+const SEG_PORTAO=4,SEG_PONTE=5,VOLTA_CAIXA=8;
 
 LV[OBRA]={th:1,p:[[-10,400,610]],wt:[[600,400,600,160],[750,900,200,80]],
  it:[[420,370,'snorkel']],g:[3400,170]};
@@ -73,19 +77,46 @@ const criaBichos=()=>[...BICHOS.map(([k,x0,x1,y,sp],i)=>({k,x0,x1,y,sp,x:x0,d:1,
  ...AVES.map(([x,y,a],i)=>({k:'bird',ave:1,x0:x-a,x1:x+a,y,sp:1.2,x,d:1,f:i*40,fora:1,morto:0})),
  ...MARIMBONDOS.map(([x,y,a],i)=>({k:'marimbondo',ave:1,x0:x-a,x1:x+a,y,sp:1.6,x,d:1,f:i*25,fora:1,morto:0}))];
 const BURACO={toupeira:1,minhoca:1};
+const PISAVEL={rato:1,besouro:1,gamba:1,toupeira:1,minhoca:1};
 const FALA={rato:'Um rato te mordeu!',gamba:'Um gambá te mordeu!',gato:'Um gato te arranhou!',cachorro:'Um cachorro caramelo te mordeu!',marimbondo:'Um marimbondo te ferroou!',bird:'A águia defendeu o ninho!',capivara:'Uma capivara te mordeu!',toupeira:'Uma toupeira te arranhou!',minhoca:'Uma minhocona te derrubou!',tatu:'Um tatu te atropelou!'};
+// objetos que os animais não atravessam (o chão fica de fora por causa da altura testada)
+const LARGURA={cachorro:34,capivara:30,gato:26,tatu:24};
+function obraBate(b,x,objs){
+ const m=LARGURA[b.k]||20,y0=b.y-24,y1=b.ave?b.y+24:b.y-4;
+ return objs.find(q=>x+m>q.bounds.min.x&&x-m<q.bounds.max.x&&y1>q.bounds.min.y&&y0<q.bounds.max.y);
+}
+function obraAndar(b,objs){
+ const sobre=obraBate(b,b.x,objs);
+ if(sobre){ // o objeto foi parar em cima dele: sai pelo lado mais perto (quem mora no chão fica escondido)
+  if(BURACO[b.k])return true;
+  const m=LARGURA[b.k]||20,q=sobre.bounds,esq=b.x<(q.min.x+q.max.x)/2;
+  b.x=esq?q.min.x-m-.5:q.max.x+m+.5;b.d=esq?-1:1;return false;
+ }
+ if(fr-b.atk<45)return false;
+ let nx=b.x;
+ if(b.x1>b.x0){
+  if(b.x>=b.x1)b.d=-1;if(b.x<=b.x0)b.d=1;
+  nx=b.x+b.sp*b.d;
+ }else if(b.x!==b.x0)nx=passo(b.x,b.x0,1); // parado que foi empurrado volta para o lugar
+ if(nx===b.x)return false;
+ if(!obraBate(b,nx,objs))b.x=nx;else if(b.x1>b.x0)b.d=-b.d;
+ return false;
+}
 function obraBichos(p){
+ const objs=Composite.allBodies(world).filter(q=>q.label==='solid'||q.label==='ec_caixa'||q.label==='chest');
  for(const b of ob.bichos){
   if(b.morto)continue;
-  // pedra da baladeira: é o único jeito de derrotar um animal neste mapa
+  const coberto=obraAndar(b,objs);
+  // pedra da baladeira: derrota qualquer animal deste mapa
   const by=b.ave?b.y+Math.sin(fr*.05+b.f)*14:b.y-15,i=b.fora<.5?-1:stones.findIndex(s=>[0,.5].some(k=>Math.hypot(s.x-s.vx*k-b.x,s.y-s.vy*k-by)<26));
   if(i>=0){stones.splice(i,1);b.morto=1;coins++;bump('k');pickFx('stomp',b.x,b.y-12);sc();updHud();tm='Acertou com a baladeira! +1 moeda';tt=100;continue}
-  if(b.x1>b.x0&&!(fr-b.atk<45)){b.x+=b.sp*b.d;if(b.x>b.x1){b.x=b.x1;b.d=-1}if(b.x<b.x0){b.x=b.x0;b.d=1}}
   // quem mora no chão: 2 s escondido, treme a terra, 2,5 s para fora
-  if(BURACO[b.k]){const t=(ob.t+b.f)%300;b.fora=t<120?0:t<150?.001:Math.min(1,(t-150)/15,(300-t)/15)}
+  if(BURACO[b.k]){const t=(ob.t+b.f)%300;b.fora=coberto||t<120?0:t<150?.001:Math.min(1,(t-150)/15,(300-t)/15)}
   if(b.fora<.5)continue;
   const dx=Math.abs(p.x-b.x),pe=p.y+43,topo=(b.ave?b.y-12:b.y-26);
   if(dx>28||pe<topo||p.y-30>(b.ave?b.y+10:b.y))continue;
+  // pulou em cima (caindo, com os pés na parte de cima do bicho): só vale para os de PISAVEL
+  if(PISAVEL[b.k]&&R.t.velocity.y>.5&&pe<b.y-6){b.morto=1;coins++;bump('k');pickFx('stomp',b.x,b.y-12);sc();updHud();obraQuica(-9);tm='Pisou no bicho! +1 moeda';tt=100;continue}
   if(inv<fr){b.atk=fr;b.d=p.x<b.x?-1:1;b.hx=p.x;b.hy=p.y;SFX.play('hurt')} // ataca virado para o boneco
   hurt(FALA[b.k]||NM[b.k]);if(lvl!==OBRA)return
  }
@@ -221,7 +252,13 @@ Events.on(engine,'beforeUpdate',()=>{
  for(const c of [ob.c1,ob.c2]){
   const k=c.position,t=c.plugin.t,emCima=Math.abs(p.x-k.x)<t/2+8&&p.y<k.y-t/2-20;
   if(pega&&!gb&&hang<0&&(!emCima||obraNaAgua(p))&&Math.abs(k.x-p.x)<t/2+45&&Math.abs(k.y-p.y)<75){gb=c;gdx=(k.x<p.x?-1:1)*(t/2+22)}
-  if(k.y>1010){Body.setPosition(c,{x:c.plugin.x,y:c.plugin.y});Body.setVelocity(c,{x:0,y:0});avisa('A caixa voltou!')}
+  // volta sozinha: fora do lugar e sem ninguém usando por VOLTA_CAIXA segundos
+  const longe=Math.hypot(k.x-c.plugin.x,k.y-c.plugin.y)>60,
+   noElevador=c===ob.c1&&k.x>ELEV.x&&k.x<ELEV.x+ELEV.w&&Math.abs(k.y+t/2-ob.elev.bounds.min.y)<14,
+   noBotao=c===ob.c2&&Math.abs(k.x-1920)<55&&Math.abs(k.y+t/2-900)<12,
+   usando=gb===c||Math.hypot(p.x-k.x,p.y-k.y)<130;
+  c.plugin.parada=longe&&!usando&&!noElevador&&!noBotao?(c.plugin.parada||0)+1:0;
+  if(k.y>1010||c.plugin.parada>VOLTA_CAIXA*60){c.plugin.parada=0;Body.setPosition(c,{x:c.plugin.x,y:c.plugin.y});Body.setVelocity(c,{x:0,y:0});avisa('A caixa voltou para o lugar!')}
  }
 
  // na água: segurando a caixa, o boneco afunda até o fundo ao lado dela (sem boiar por cima)
@@ -445,7 +482,7 @@ for(const nome of ['spawnPaths','spawnCaves','spawnTreeways','spawnPoolWarp']){c
 // ciclo de 25 s: 12 s de calma, 3 s de aviso, 10 s de evento
 const EVENTOS=[
  ['tijolos','🧱 Chuva de tijolos!'],['vento','💨 Ventania!'],
- ['moedas','🪙 Chuva de moedas!'],['apagao','🔦 Apagão!']];
+ ['apagao','🔦 Apagão!']];
 const EV_CICLO=1500,EV_AVISO=720,EV_INICIO=900;
 let luz=null; // posição do boneco na tela, para o apagão
 const evAtual=()=>{const t=ob.t%EV_CICLO,n=Math.floor(ob.t/EV_CICLO),[id,nome]=EVENTOS[n%EVENTOS.length];
@@ -456,8 +493,8 @@ Events.on(engine,'beforeUpdate',()=>{
  const e=evAtual(),p=R.t.position,cai=ob.cai||(ob.cai=[]);
  if(e.ativo&&e.id==='vento'&&hang<0)R.parts.forEach(b=>Body.translate(b,{x:e.dir*1.1,y:0}));
  const tijolo=e.id==='tijolos';
- if(e.ativo&&(tijolo||e.id==='moedas')&&e.t%(tijolo?28:18)===0){
-  const x=p.x+(Math.random()-.5)*(tijolo?360:420);
+ if(e.ativo&&tijolo&&e.t%28===0){
+  const x=p.x+(Math.random()-.5)*360;
   const chao=Math.min(p.y+300,...TERRA.filter(q=>x>q.x&&x<q.x+q.w&&q.y>=p.y-10).map(q=>q.y));
   cai.push({tijolo,x,y:chao-300,chao,vy:0,espera:tijolo?45:0,vida:180});
  }

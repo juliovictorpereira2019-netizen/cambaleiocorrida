@@ -383,7 +383,7 @@ function openChest(b){if(b.position)pickFx('chest',b.position.x,b.position.y);sl
  const ck=()=>{cp={x:R.t.position.x,y:R.t.position.y-10,l:lvl};tm=nm+'🚩 CHECKPOINT! Se você cair, volta para cá (1 vez).'};
  const TB=[
   [[38,()=>C(3,10)],[50,()=>{H();tm=nm+'💗 poção: +1 coração!'}],[62,()=>{P('sp',6);tm=nm+'⚡ super velocidade por 6s!'}],[74,()=>{P('bal',8);tm=nm+'🎈 balão por 8s: queda lenta!'}],[84,()=>{P('sh',5);tm=nm+'🛡️ escudo por 5s!'}],[90,ck],[95,trap],[98,ghost],[101,all]],
-  [[18,()=>C(15,35)],[32,()=>{J(10);tm=nm+'🚀 JETPACK por 10s! Segure pular para voar!'}],[46,()=>{P('kg',5);tm=nm+'🦘 CANGURU por 5s! Pula mais alto e mais rápido!'}],[58,()=>{P('dj',20);tm=nm+'🪂 PULO DUPLO por 20s! Aperte pular de novo no ar.'}],[70,()=>{P('sh',10);tm=nm+'🛡️ ESCUDO por 10s!'}],[80,()=>{P('sp',10);tm=nm+'⚡ SUPER VELOCIDADE por 10s!'}],[88,()=>{H();tm=nm+'💗 poção: +1 coração!'}],[94,()=>{acc.boots=1;tm=nm+'🥾 botas anti-lava até o fim da fase!'}],[101,ck]],
+  [[18,()=>C(15,35)],[32,()=>{J(10);tm=nm+'🚀 JETPACK por 10s! Segure pular para voar!'}],[46,()=>{if(lvl===101){P('sp',5);tm=nm+'⚡ velocidade por 5s!';return}P('kg',5);tm=nm+'🦘 CANGURU por 5s! Pula mais alto e mais rápido!'}],[58,()=>{P('dj',20);tm=nm+'🪂 PULO DUPLO por 20s! Aperte pular de novo no ar.'}],[70,()=>{P('sh',10);tm=nm+'🛡️ ESCUDO por 10s!'}],[80,()=>{P('sp',10);tm=nm+'⚡ SUPER VELOCIDADE por 10s!'}],[88,()=>{H();tm=nm+'💗 poção: +1 coração!'}],[94,()=>{acc.boots=1;tm=nm+'🥾 botas anti-lava até o fim da fase!'}],[101,ck]],
   [[30,()=>C(80,150,'💎 JACKPOT! +')],[50,()=>{J(20);P('sh',10);tm=nm+'🚀 JETPACK 20s + 🛡️ escudo 10s!'}],[65,()=>{if(lvl===101){P('sp',10);tm=nm+'⚡ velocidade 10s!';return}P('kg',10);P('sp',10);tm=nm+'🦘 SUPER CANGURU 10s + ⚡ velocidade!'}],[80,()=>{hearts=3;P('sh',10);tm=nm+'💗 vida cheia + 🛡️ escudo 10s!'}],[92,()=>{P('dj',30);P('bal',15);tm=nm+'🪂 pulo duplo 30s + 🎈 balão 15s!'}],[101,()=>{C(150,250,'👑 TESOURO REAL! +');hearts=3;J(10);P('sh',8)}]]
  ];
  TB[tr].find(q=>r<q[0])[1]();
@@ -1233,7 +1233,7 @@ function draw(){
  K.forEach((n,i)=>{const tg=hx(zk?TH[zk][i]:c0(n));cur[n]=cur[n].map((v,j)=>v+(tg[j]-v)*.035)});
  const c=n=>cur[n]?'rgb('+cur[n].map(Math.round)+')':c0(n);
  cx.setTransform(DPR,0,0,DPR,0,0);
- const zc=window.camTroncos&&camTroncos();const shk=vfxShake(),cam=(lvl===101?Math.max(0,Math.min(R.t.position.x-W/S*.42,3420-W/S)):Math.max(0,R.t.position.x-W/S*.35))+shk.x,off=lvl<0?H/S*.7-500+camY:(H/S>560?(H/S-560)*.5:0),hz=H*.3;{const ty=Math.max(-420,Math.min(lvl===98&&R.t.position.y>600&&caves.some(q=>R.t.position.x>q.x0&&R.t.position.x<q.x1)?400:lvl===101?640:330,R.t.position.y-(lvl===101?330:380))),gr=fr-ground<8||hang>=0;if(camB===null||gr||ty>camB)camB=ty;else if(ty<camB-130)camB=ty+130;if(zc)camB=-300;camY+=(camB-camY)*.08}
+ const zc=window.camTroncos&&camTroncos();const shk=vfxShake(),cam=(lvl===101?Math.max(0,Math.min(R.t.position.x-W/S*(window.obraCamX?obraCamX(R.t.position.x,R.t.position.y):.42),3420-W/S)):Math.max(0,R.t.position.x-W/S*.35))+shk.x,off=lvl<0?H/S*.7-500+camY:(H/S>560?(H/S-560)*.5:0),hz=H*.3;{const ty=Math.max(-420,Math.min(lvl===98&&R.t.position.y>600&&caves.some(q=>R.t.position.x>q.x0&&R.t.position.x<q.x1)?400:lvl===101?640:330,R.t.position.y-(lvl===101?(window.obraCamY?obraCamY(R.t.position.y):330):380))),gr=fr-ground<8||hang>=0;if(camB===null||gr||ty>camB)camB=ty;else if(ty<camB-130)camB=ty+130;if(zc)camB=-300;camY+=(camB-camY)*.08}
  let g=cx.createLinearGradient(0,0,0,H*.75);g.addColorStop(0,c('--sky'));g.addColorStop(1,c('--sky2'));cx.fillStyle=g;cx.fillRect(0,0,W,H);
  {const sx=W*.74,sy=H*.22,r=H*.07;g=cx.createRadialGradient(sx,sy,r*.4,sx,sy,r*4.5);g.addColorStop(0,'rgba(255,245,210,.85)');g.addColorStop(.25,'rgba(255,220,160,.35)');g.addColorStop(1,'rgba(255,220,160,0)');cx.fillStyle=g;cx.fillRect(0,0,W,H);
   cx.fillStyle=TM.sun||'#fff6d8';cx.beginPath();cx.arc(sx,sy,r,0,7);cx.fill()}
@@ -2239,7 +2239,7 @@ function drawBoxes(ink){const now=performance.now();boxes.forEach((b,i)=>{if(b.t
 const myPeerId=()=>{const m=peersNow().find(p=>p.isMe&&p.sameTab);return m?m.peer:null};
 function itemTick(now){
  shortTick(now);stoneTick();
- {const el=(now-goAt)/1000-12,k=Math.floor(el/24),ph=el-k*24;let ev='';if(el>=0&&ph<8){ev=['lua','vento','pulo'][Math.floor(hs(raceId%9973+k*7.3)*3)]}
+ {const el=(now-goAt)/1000-12,k=Math.floor(el/24),ph=el-k*24;let ev='';if(el>=0&&ph<8){ev=['lua','vento','pulo'][Math.floor(hs(raceId%9973+k*7.3)*3)];if(lvl===101&&ev!=='vento')ev=''}
   if(ev!==curEv){const pe=curEv;curEv=ev;engine.gravity.y=ev==='lua'?.45:1;if(ev){windDir=k%2?-1:1;tm=ev==='vento'?(windDir>0?'💨 VENTO A FAVOR! Corra!':'💨 VENTANIA CONTRA! Segure firme!'):EVT[ev];tt=200;try{SFX.play('ev_'+ev,1,ev==='vento'?windDir*.6:0)}catch(er){}}else if(pe){try{SFX.play('ev_fim')}catch(er){}}}
   evEnd=ev?goAt+(12+k*24+8)*1000:0;
   if(R&&st==='play'){if(ev==='vento')R.parts.forEach(q=>Body.setVelocity(q,{x:q.velocity.x+.07*windDir,y:q.velocity.y}));if(ev==='pulo')pw.kg=Math.max(pw.kg,30)}}
