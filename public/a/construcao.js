@@ -27,7 +27,7 @@ LV[OBRA]={th:1,p:[[-10,400,610]],wt:[[600,400,600,160],[750,900,200,80]],
 'lv sp cr sw cs cl ro lb lev gt sg pr bd ch tn hl lg cu bu ht cb rk ms co fi'.split(' ').forEach(k=>LV[OBRA][k]=[]);
 LV[OBRA].co=[
  // andar de cima
- [300,360],[360,360],[420,360],[900,535],[1340,210],[1400,210],[1560,110],[1640,110],[1950,190],[2450,200],[2520,200],[2580,200],[2640,200],[3100,210],[3360,210],[3140,120],[3260,20],[3300,20],
+ [300,360],[360,360],[420,360],[900,535],[1340,210],[1400,210],[1560,110],[1640,110],[1950,190],[2450,200],[2520,200],[2580,200],[2640,200],[3100,210],[3360,210],[3140,120],
  // caverna
  [3260,690],[3290,690],[3310,690],[2760,860],[2700,800],[2640,860],[2450,800],[2140,860],[2080,860],[1850,860],[1590,860],[1350,800],[1050,860],[700,860],[475,850],[280,860]];
 
@@ -77,15 +77,17 @@ const FALA={rato:'Um rato te mordeu!',gamba:'Um gambá te mordeu!',gato:'Um gato
 function obraBichos(p){
  for(const b of ob.bichos){
   if(b.morto)continue;
-  if(b.x1>b.x0){b.x+=b.sp*b.d;if(b.x>b.x1){b.x=b.x1;b.d=-1}if(b.x<b.x0){b.x=b.x0;b.d=1}}
+  // pedra da baladeira: é o único jeito de derrotar um animal neste mapa
+  const by=b.ave?b.y+Math.sin(fr*.05+b.f)*14:b.y-15,i=b.fora<.5?-1:stones.findIndex(s=>[0,.5].some(k=>Math.hypot(s.x-s.vx*k-b.x,s.y-s.vy*k-by)<26));
+  if(i>=0){stones.splice(i,1);b.morto=1;coins++;bump('k');pickFx('stomp',b.x,b.y-12);sc();updHud();tm='Acertou com a baladeira! +1 moeda';tt=100;continue}
+  if(b.x1>b.x0&&!(fr-b.atk<45)){b.x+=b.sp*b.d;if(b.x>b.x1){b.x=b.x1;b.d=-1}if(b.x<b.x0){b.x=b.x0;b.d=1}}
   // quem mora no chão: 2 s escondido, treme a terra, 2,5 s para fora
   if(BURACO[b.k]){const t=(ob.t+b.f)%300;b.fora=t<120?0:t<150?.001:Math.min(1,(t-150)/15,(300-t)/15)}
   if(b.fora<.5)continue;
   const dx=Math.abs(p.x-b.x),pe=p.y+43,topo=(b.ave?b.y-12:b.y-26);
   if(dx>28||pe<topo||p.y-30>(b.ave?b.y+10:b.y))continue;
-  const pisou=R.t.velocity.y>1.5&&pe<topo+20;
-  if(pisou){b.morto=1;obraQuica(-9);coins++;bump('k');pickFx('stomp',b.x,b.y-12);sc();updHud();tm='Pisou no bicho! +1 moeda';tt=100}
-  else{hurt(FALA[b.k]||NM[b.k]);if(lvl!==OBRA)return}
+  if(inv<fr){b.atk=fr;b.d=p.x<b.x?-1:1;b.hx=p.x;b.hy=p.y;SFX.play('hurt')} // ataca virado para o boneco
+  hurt(FALA[b.k]||NM[b.k]);if(lvl!==OBRA)return
  }
 }
 function obraQuica(v){R.parts.forEach(q=>Body.setVelocity(q,{x:q.velocity.x,y:v}));ground=-99;lastJ=fr;ob.corte=fr}
@@ -106,6 +108,8 @@ function desenhaBichos(ink){
  for(const b of ob.bichos){
   if(b.morto)continue;
   cx.save();cx.lineWidth=2.5;cx.strokeStyle=ink;
+  const at=fr-b.atk;
+  if(at<45){const k=Math.sin(Math.max(0,at)/45*Math.PI);cx.translate(b.x+b.d*k*18,b.y-k*14);cx.rotate(b.d*k*.18);cx.scale(1+k*.45,1+k*.45);cx.translate(-b.x,-b.y)}
   if(BURACO[b.k]){
    cx.translate(b.x,b.y);
    const treme=b.fora===.001?Math.sin(fr*.9)*3:0;
@@ -161,7 +165,7 @@ function desenhaBichos(ink){
    el(11,-6,8,7,'#d9a441');poli([[16,-10],[25,-7],[24,-1],[20,-5],[16,-4]],'#ffc62e');el(14,-8,2.6,2.4,'#ff9a1a');olho(14.5,-8);
    cx.beginPath();cx.moveTo(9,-13);cx.lineTo(19,-9);cx.stroke();
    for(const x of [-2,6]){cx.beginPath();cx.moveTo(x,8);cx.lineTo(x+2,13);cx.lineTo(x+6,14);cx.moveTo(x+2,13);cx.lineTo(x-1,16);cx.stroke()}
-  }else{cx.restore();drawAnim({position:{x:b.x,y:b.y-12},plugin:{k:b.k,walk:1,dir:b.d}},ink);continue}
+  }else drawAnim({position:{x:b.x,y:b.y-12},plugin:{k:b.k,walk:1,dir:b.d}},ink);
   cx.restore();
  }
 }
@@ -539,5 +543,68 @@ drawKgFront=function(ink){
   cx.font='bold 13px sans-serif';cx.textAlign='center';cx.lineWidth=3;cx.fillStyle='#fff';
   const fala=s===-lado?'Puxa!':'Empurra!';cx.strokeText(fala,p.x,p.y-52+treme);cx.fillText(fala,p.x,p.y-52+treme);
  }
+ cx.restore();
+};
+
+// ===== golpe dos animais (arranhões e estouro sobre o boneco) =====
+const obraBichosDesenho=desenhaBichos;
+desenhaBichos=function(ink){
+ obraBichosDesenho(ink);
+ for(const b of ob.bichos){
+  const at=fr-b.atk;if(!(at<35))continue;
+  cx.save();cx.translate(b.hx,b.hy-8);cx.globalAlpha=Math.min(1,(35-at)/15);cx.lineCap='round';
+  const g=Math.min(1,at/10);
+  for(const d of [-11,0,11])for(const [c,l] of [[ink,7],['#ff3b2f',3.5]]){cx.strokeStyle=c;cx.lineWidth=l;cx.beginPath();cx.moveTo(d+14,-22);cx.quadraticCurveTo(d+3,-4,d+14-28*g,-22+42*g);cx.stroke()}
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,r=24+at*.8;cx.strokeStyle='#ffd23f';cx.lineWidth=3;cx.beginPath();cx.moveTo(Math.cos(a)*r,Math.sin(a)*r);cx.lineTo(Math.cos(a)*(r+9),Math.sin(a)*(r+9));cx.stroke()}
+  const fala={cachorro:'GRRR! AU!',gato:'FSSS!',rato:'NHAC!',marimbondo:'BZZZ!',bird:'KIÁÁ!',cobra:'TSSS!'}[b.k]||'CRAU!';
+  cx.font='bold 18px sans-serif';cx.textAlign='center';cx.lineWidth=4;cx.strokeStyle=ink;cx.fillStyle='#fff';cx.strokeText(fala,0,-46-at*.4);cx.fillText(fala,0,-46-at*.4);
+  cx.restore();
+ }
+};
+
+// ===== sem canguru neste mapa =====
+Events.on(engine,'beforeUpdate',()=>{if(lvl===OBRA&&pw.kg>0)pw.kg=0});
+
+// ===== a mira da baladeira também enxerga os animais daqui =====
+const obraMira=findAim;
+findAim=function(){
+ obraMira();
+ if(lvl!==OBRA||!ob||!R||!sling||ammo<=0)return;
+ const h=R.h.position;let d0=aimT?Math.hypot(aimT.position.x-h.x,aimT.position.y-h.y):AIMR;
+ for(const b of ob.bichos){
+  if(b.morto||b.fora<.5)continue;
+  const y=b.ave?b.y+Math.sin(fr*.05+b.f)*14:b.y-15,d=Math.hypot(b.x-h.x,y-h.y);
+  if(d<d0){d0=d;aimT={position:{x:b.x,y},plugin:{v:{x:b.x1>b.x0?b.sp*b.d:0,y:0},dead:false,k:b.k}}}
+ }
+};
+
+// ===== baú surpresa na plataforma bônus mais alta =====
+const BAU={x:3285,y:50};
+const premioBau=()=>{
+ const lista=[['💰 +10 moedas!',()=>coins+=10],['💎 Sorte grande: +20 moedas!',()=>coins+=20],
+  ['🛡️ Escudo por 10 s!',()=>pw.sh=600],['⚡ Velocidade por 10 s!',()=>pw.sp=600]];
+ if(hearts<3)lista.push(['❤️ +1 coração!',()=>hearts++]);
+ if(sling&&ammo<20)lista.push(['🪨 +5 pedras para a baladeira!',()=>ammo=Math.min(20,ammo+5)]);
+ const [texto,dar]=lista[Math.floor(Math.random()*lista.length)];
+ dar();sc();updHud();tm='🎁 Baú: '+texto;tt=150;pickFx('stomp',BAU.x,BAU.y-20);
+};
+Events.on(engine,'beforeUpdate',()=>{
+ if(lvl!==OBRA||!ob||!R||st!=='play'||ob.bau!=null)return;
+ const p=R.t.position;
+ if(Math.abs(p.x-BAU.x)<34&&p.y>BAU.y-75&&p.y<BAU.y-10){ob.bau=fr;premioBau()}
+});
+const obraBauDesenho=desenhaBichos;
+desenhaBichos=function(ink){
+ obraBauDesenho(ink);
+ const {x,y}=BAU,aberto=ob.bau!=null;
+ cx.save();cx.strokeStyle=ink;cx.lineWidth=3;cx.lineJoin='round';
+ const r=(a,b,w,h,c,k=4)=>{cx.beginPath();cx.roundRect(a,b,w,h,k);cx.fillStyle=c;cx.fill();cx.stroke()};
+ if(!aberto)brilho(x,y-16,46,'255,220,80',.7+.3*Math.sin(fr*.08));
+ r(x-20,y-22,40,22,'#a66a34');
+ if(aberto){r(x-21,y-42,42,11,'#c98f50',7);r(x-17,y-25,34,6,'#ffd23f',3)}
+ else r(x-21,y-35,42,15,'#c98f50',8);
+ for(const d of [-13,9])r(x+d,y-(aberto?22:35),4,aberto?22:35,'#ffc62e',1);
+ r(x-5,y-25,10,11,'#ffd23f',2);
+ if(!aberto){cx.font='bold 17px sans-serif';cx.textAlign='center';cx.fillStyle='#fff';const v=y-46+Math.sin(fr*.1)*3;cx.lineWidth=4;cx.strokeText('?',x,v);cx.fillText('?',x,v)}
  cx.restore();
 };

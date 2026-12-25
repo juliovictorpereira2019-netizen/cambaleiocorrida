@@ -384,7 +384,7 @@ function openChest(b){if(b.position)pickFx('chest',b.position.x,b.position.y);sl
  const TB=[
   [[38,()=>C(3,10)],[50,()=>{H();tm=nm+'💗 poção: +1 coração!'}],[62,()=>{P('sp',6);tm=nm+'⚡ super velocidade por 6s!'}],[74,()=>{P('bal',8);tm=nm+'🎈 balão por 8s: queda lenta!'}],[84,()=>{P('sh',5);tm=nm+'🛡️ escudo por 5s!'}],[90,ck],[95,trap],[98,ghost],[101,all]],
   [[18,()=>C(15,35)],[32,()=>{J(10);tm=nm+'🚀 JETPACK por 10s! Segure pular para voar!'}],[46,()=>{P('kg',5);tm=nm+'🦘 CANGURU por 5s! Pula mais alto e mais rápido!'}],[58,()=>{P('dj',20);tm=nm+'🪂 PULO DUPLO por 20s! Aperte pular de novo no ar.'}],[70,()=>{P('sh',10);tm=nm+'🛡️ ESCUDO por 10s!'}],[80,()=>{P('sp',10);tm=nm+'⚡ SUPER VELOCIDADE por 10s!'}],[88,()=>{H();tm=nm+'💗 poção: +1 coração!'}],[94,()=>{acc.boots=1;tm=nm+'🥾 botas anti-lava até o fim da fase!'}],[101,ck]],
-  [[30,()=>C(80,150,'💎 JACKPOT! +')],[50,()=>{J(20);P('sh',10);tm=nm+'🚀 JETPACK 20s + 🛡️ escudo 10s!'}],[65,()=>{P('kg',10);P('sp',10);tm=nm+'🦘 SUPER CANGURU 10s + ⚡ velocidade!'}],[80,()=>{hearts=3;P('sh',10);tm=nm+'💗 vida cheia + 🛡️ escudo 10s!'}],[92,()=>{P('dj',30);P('bal',15);tm=nm+'🪂 pulo duplo 30s + 🎈 balão 15s!'}],[101,()=>{C(150,250,'👑 TESOURO REAL! +');hearts=3;J(10);P('sh',8)}]]
+  [[30,()=>C(80,150,'💎 JACKPOT! +')],[50,()=>{J(20);P('sh',10);tm=nm+'🚀 JETPACK 20s + 🛡️ escudo 10s!'}],[65,()=>{if(lvl===101){P('sp',10);tm=nm+'⚡ velocidade 10s!';return}P('kg',10);P('sp',10);tm=nm+'🦘 SUPER CANGURU 10s + ⚡ velocidade!'}],[80,()=>{hearts=3;P('sh',10);tm=nm+'💗 vida cheia + 🛡️ escudo 10s!'}],[92,()=>{P('dj',30);P('bal',15);tm=nm+'🪂 pulo duplo 30s + 🎈 balão 15s!'}],[101,()=>{C(150,250,'👑 TESOURO REAL! +');hearts=3;J(10);P('sh',8)}]]
  ];
  TB[tr].find(q=>r<q[0])[1]();
  sc();updHud()}
