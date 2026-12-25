@@ -13,7 +13,7 @@ const TERRA=[
 const BONUS=[[3100,150,80,18],[3240,50,90,18]].map(R4);
 const PAREDES=[[-40,-300,30,1500],[3400,-300,30,1500]].map(R4);
 const PILAR=R4([2300,-260,100,390]),PORTAO=R4([2300,130,100,120]),APOIO=R4([1895,250,110,26]);
-const ELEV=R4([1000,560,200,24]),ELEV_ALTO=250;
+const ELEV=R4([1000,560,200,24]),ELEV_ALTO=250,ELEV_ESPERA=3; // ESPERA: segundos parado em cima antes de descer
 const PORTA2=R4([1750,600,50,300]);
 const ESPINHOS=[[1800,545,300],[2300,1060,300],[1100,1060,350],[300,1060,350]]; // [x, y do fundo, largura]
 const CHEGADA={x:110,y:900};
@@ -63,12 +63,13 @@ load=function(n){
 // ===== bichos =====
 // [tipo, x1, x2, chão, velocidade]  (x1===x2: fica parado)
 const BICHOS=[
+ // regra: bichos vizinhos se alternam (um morre com pulo, o outro só com a baladeira)
  // andar de cima
- ['escorpiao',270,540,400,.9],['besouro',1400,1480,250,.7],['capivara',1350,1350,250,0],['cobra',2420,2530,250,1],
- ['cachorro',2560,2690,250,1.4],['capivara',3080,3080,250,0],['gamba',3160,3360,250,.8],['gato',1550,1660,160,.8],['rato',2615,2665,900,1],
- // caverna: bichos que vivem dentro do chão
- ['toupeira',3290,3290,720,0],['toupeira',2700,2700,900,0],['tatu',1960,2130,900,.8],['minhoca',1830,1830,900,0],
- ['minhoca',1560,1560,900,0],['minhoca',700,700,900,0],['toupeira',290,290,900,0]];
+ ['besouro',270,540,400,.9],['formigueiro',1350,1350,250,0],['cobra',1400,1480,250,.7],['besouro',1550,1660,160,.8],
+ ['gamba',2420,2530,250,1],['cachorro',2560,2690,250,1.4],['formigueiro',3080,3080,250,0],['gato',3160,3360,250,.8],
+ // caverna
+ ['toupeira',3290,3290,720,0],['toupeira',2700,2700,900,0],['escorpiao',2615,2665,900,1],['tatu',1960,2130,900,.8],
+ ['cobra',1830,1870,900,.6],['minhoca',1560,1560,900,0],['minhoca',700,700,900,0],['toupeira',290,290,900,0]];
 // marimbondo: voa baixo, em zigue-zague [x, y, alcance]
 const MARIMBONDOS=[[460,320,70]];
 // passarinhos [x, y, alcance]
@@ -77,10 +78,10 @@ const criaBichos=()=>[...BICHOS.map(([k,x0,x1,y,sp],i)=>({k,x0,x1,y,sp,x:x0,d:1,
  ...AVES.map(([x,y,a],i)=>({k:'bird',ave:1,x0:x-a,x1:x+a,y,sp:1.2,x,d:1,f:i*40,fora:1,morto:0})),
  ...MARIMBONDOS.map(([x,y,a],i)=>({k:'marimbondo',ave:1,x0:x-a,x1:x+a,y,sp:1.6,x,d:1,f:i*25,fora:1,morto:0}))];
 const BURACO={toupeira:1,minhoca:1};
-const PISAVEL={rato:1,besouro:1,gamba:1,toupeira:1,minhoca:1};
-const FALA={rato:'Um rato te mordeu!',gamba:'Um gambá te mordeu!',gato:'Um gato te arranhou!',cachorro:'Um cachorro caramelo te mordeu!',marimbondo:'Um marimbondo te ferroou!',bird:'A águia defendeu o ninho!',capivara:'Uma capivara te mordeu!',toupeira:'Uma toupeira te arranhou!',minhoca:'Uma minhocona te derrubou!',tatu:'Um tatu te atropelou!'};
+const PISAVEL={rato:1,besouro:1,gamba:1,toupeira:1,minhoca:1,formigueiro:1,tatu:1}; // morrem com pulo; os outros, só com a baladeira
+const FALA={rato:'Um rato te mordeu!',gamba:'Um gambá te mordeu!',gato:'Um gato te arranhou!',cachorro:'Um cachorro caramelo te mordeu!',marimbondo:'Um marimbondo te ferroou!',bird:'A águia defendeu o ninho!',formigueiro:'As formigas te picaram!',toupeira:'Uma toupeira te arranhou!',minhoca:'Uma minhocona te derrubou!',tatu:'Um tatu te atropelou!'};
 // objetos que os animais não atravessam (o chão fica de fora por causa da altura testada)
-const LARGURA={cachorro:34,capivara:30,gato:26,tatu:24};
+const LARGURA={cachorro:34,formigueiro:26,gato:26,tatu:24};
 function obraBate(b,x,objs){
  const m=LARGURA[b.k]||20,y0=b.y-24,y1=b.ave?b.y+24:b.y-4;
  return objs.find(q=>x+m>q.bounds.min.x&&x-m<q.bounds.max.x&&y1>q.bounds.min.y&&y0<q.bounds.max.y);
@@ -149,11 +150,14 @@ function desenhaBichos(ink){
     else{const s=Math.sin(fr*.15)*4;for(let i=0;i<4;i++)el(Math.sin(i+fr*.1)*3+(i===3?s:0),-4-i*8,8,7,'#e58a94');olho(s-3,-30);olho(s+3,-30)}
     cx.restore()}
    el(treme,0,19,6,'#5a3820'); // montinho de terra
-  }else if(b.k==='capivara'){
+  }else if(b.k==='formigueiro'){
    cx.translate(b.x,b.y);
-   for(const x of [-13,-5,8,15])el(x,-3,3.5,5,'#6e4a2c');
-   el(0,-13,21,12,'#a9764a');el(18,-21,11,9,'#a9764a');el(27,-19,5,6,'#8a5c38');olho(19,-24);el(12,-29,3,4,'#8a5c38');
-   cx.beginPath();cx.arc(19,-29,9,Math.PI,0);cx.closePath();cx.fillStyle='#ffc928';cx.fill();cx.stroke();el(19,-29,12,2.5,'#ffc928');
+   cx.beginPath();cx.moveTo(-26,0);cx.quadraticCurveTo(-14,-6,-9,-22);cx.quadraticCurveTo(0,-30,9,-22);cx.quadraticCurveTo(14,-6,26,0);cx.closePath();cx.fillStyle='#b0683a';cx.fill();cx.stroke();
+   el(0,-24,6,3,'#3a2214'); // boca do formigueiro
+   for(const [x,y] of [[-12,-7],[7,-12],[14,-4],[-3,-15]])el(x,y,2,1.5,'#8a4a26');
+   for(let i=0;i<5;i++){const t=(fr*.006+i*.2+b.f*.01)%1,l=i%2?1:-1,x=l*(4+t*26),y=-24*(1-t)*(1-t)-2; // formigas descendo
+    cx.fillStyle='#b3231a';for(const [d,r] of [[-3.5,2.2],[0,1.6],[3.5,2.5]]){cx.beginPath();cx.arc(x+d*l,y,r,0,7);cx.fill()}
+    cx.lineWidth=1;cx.beginPath();for(const d of [-2,1,3]){cx.moveTo(x+d,y);cx.lineTo(x+d+Math.sin(fr*.5+i+d),y+4)}cx.stroke();cx.lineWidth=2.5}
   }else if(b.k==='tatu'){
    cx.translate(b.x,b.y);cx.scale(b.d,1);
    for(const x of [-8,8])el(x+Math.sin(fr*.4+x)*2,-3,4,4,'#8a6a50');
@@ -273,7 +277,10 @@ Events.on(engine,'beforeUpdate',()=>{
  {const c=ob.c1.position,e=ob.elev,topo=e.bounds.min.y;
   const temCaixa=c.x>ELEV.x+10&&c.x<ELEV.x+ELEV.w&&Math.abs(c.y+40-topo)<14;
   const noElev=emCimaDe(p,e,4)||(temCaixa&&Math.abs(p.x-c.x)<55&&Math.abs(p.y+43-(c.y-40))<18);
-  const alvo=temCaixa&&noElev?ELEV_ALTO:ELEV.y;
+  const sobe=temCaixa&&noElev;
+  // chegou em cima: segura lá no alto para dar tempo de sair (o tempo conta depois que você sai)
+  if(sobe&&topo<=ELEV_ALTO+1)ob.espera=ELEV_ESPERA*60;else if(ob.espera)ob.espera--;
+  const alvo=sobe||ob.espera?ELEV_ALTO:ELEV.y;
   obraPos(e,ELEV.x+ELEV.w/2,passo(topo,alvo,2)+ELEV.h/2);
   if(temCaixa&&!noElev&&!ob.dica){ob.dica=true;avisa('Caixa no elevador! Agora suba você.')}
  }
@@ -484,9 +491,14 @@ const EVENTOS=[
  ['tijolos','🧱 Chuva de tijolos!'],['vento','💨 Ventania!'],
  ['apagao','🔦 Apagão!']];
 const EV_CICLO=1500,EV_AVISO=720,EV_INICIO=900;
+// abrigos contra a chuva de tijolos [x, chão]: não são sólidos, o boneco passa por baixo
+const ABRIGOS=[[450,400],[1310,250],[2480,250],[3020,250],[2990,900],[2180,900],[1650,900],[230,900]];
+const TELHADO=105,MEIA=45; // altura e meia largura do telhado
 let luz=null; // posição do boneco na tela, para o apagão
 const evAtual=()=>{const t=ob.t%EV_CICLO,n=Math.floor(ob.t/EV_CICLO),[id,nome]=EVENTOS[n%EVENTOS.length];
- return{t,id,nome,dir:Math.floor(n/EVENTOS.length)%2?1:-1,aviso:t>=EV_AVISO&&t<EV_INICIO,ativo:t>=EV_INICIO}};
+ // na caverna, a chuva de tijolos vira terremoto
+ const quake=id==='tijolos'&&!!R&&R.t.position.y>620;
+ return{t,id,quake,nome:quake?'🌋 Terremoto!':nome,dir:Math.floor(n/EVENTOS.length)%2?1:-1,aviso:t>=EV_AVISO&&t<EV_INICIO,ativo:t>=EV_INICIO}};
 
 Events.on(engine,'beforeUpdate',()=>{
  if(lvl!==OBRA||!ob||!R||st!=='play')return;
@@ -495,8 +507,10 @@ Events.on(engine,'beforeUpdate',()=>{
  const tijolo=e.id==='tijolos';
  if(e.ativo&&tijolo&&e.t%28===0){
   const x=p.x+(Math.random()-.5)*360;
-  const chao=Math.min(p.y+300,...TERRA.filter(q=>x>q.x&&x<q.x+q.w&&q.y>=p.y-10).map(q=>q.y));
-  cai.push({tijolo,x,y:chao-300,chao,vy:0,espera:tijolo?45:0,vida:180});
+  let chao=Math.min(p.y+300,...TERRA.filter(q=>x>q.x&&x<q.x+q.w&&q.y>=p.y-10).map(q=>q.y));
+  // em cima de um abrigo, o tijolo para no telhado
+  for(const [ax,ay] of ABRIGOS)if(Math.abs(x-ax)<MEIA+22&&Math.abs(ay-chao)<10)chao=ay-TELHADO;
+  cai.push({tijolo,terra:e.quake,x,y:chao-300,chao,vy:0,espera:tijolo?45:0,vida:180});
  }
  for(const o of cai){
   if(o.espera>0){o.espera--;continue}
@@ -504,7 +518,7 @@ Events.on(engine,'beforeUpdate',()=>{
   else o.vida=o.tijolo?0:o.vida-1;
   if(Math.abs(o.x-p.x)<22&&o.y>p.y-38&&o.y<p.y+46){
    o.vida=0;
-   if(o.tijolo)hurt('Um tijolo caiu na sua cabeça!');
+   if(o.tijolo)hurt(o.terra?'Um pedaço de terra caiu na sua cabeça!':'Um tijolo caiu na sua cabeça!');
    else{coins++;sc();updHud()}
   }
  }
@@ -518,10 +532,23 @@ window.obraCenario=function(ink){
  const m=cx.getTransform(),p=R.t.position;
  luz={x:m.a*p.x+m.e,y:m.d*p.y+m.f,r:m.a*130};
  cx.save();cx.strokeStyle=ink;cx.lineWidth=2;
+ for(const [x,y] of ABRIGOS){const t=y-TELHADO;
+  cx.fillStyle='#93a3b8';for(const d of [-MEIA+4,MEIA-10]){cx.fillRect(x+d,t,6,TELHADO);cx.strokeRect(x+d,t,6,TELHADO)} // postes
+  cx.fillStyle='#ffc928';cx.fillRect(x-MEIA,t,MEIA*2,13);
+  cx.fillStyle='#2a2430';for(let i=-MEIA+6;i<MEIA-12;i+=22){cx.beginPath();cx.moveTo(x+i,t+13);cx.lineTo(x+i+9,t);cx.lineTo(x+i+18,t);cx.lineTo(x+i+9,t+13);cx.fill()}
+  cx.strokeRect(x-MEIA,t,MEIA*2,13);
+  cx.fillStyle='#fff';cx.fillRect(x-28,t+15,56,15);cx.strokeRect(x-28,t+15,56,15);
+  cx.fillStyle='#111';cx.font='bold 11px sans-serif';cx.textAlign='center';cx.fillText('ABRIGO',x,t+27);
+ }
  for(const o of ob.cai||[]){
   if(o.tijolo){
    cx.fillStyle='rgba(220,40,30,.5)';cx.beginPath();cx.ellipse(o.x,o.chao,18,5,0,0,7);cx.fill(); // sombra de aviso
-   if(!o.espera){cx.fillStyle='#c4532f';cx.fillRect(o.x-15,o.y-9,30,18);cx.strokeRect(o.x-15,o.y-9,30,18)}
+   if(!o.espera){
+    if(o.terra){ // torrão de terra
+     cx.fillStyle='#7a4e2c';cx.beginPath();[[-16,-2],[-9,-12],[3,-9],[12,-13],[16,1],[7,10],[-6,8],[-13,11]].forEach(([x,y],i)=>i?cx.lineTo(o.x+x,o.y+y):cx.moveTo(o.x+x,o.y+y));cx.closePath();cx.fill();cx.stroke();
+     cx.fillStyle='#a8774a';for(const [x,y] of [[-7,-3],[5,2],[-1,5]])cx.fillRect(o.x+x,o.y+y,4,3);
+    }else{cx.fillStyle='#c4532f';cx.fillRect(o.x-15,o.y-9,30,18);cx.strokeRect(o.x-15,o.y-9,30,18)}
+   }
   }else{cx.fillStyle='#ffc928';cx.beginPath();cx.arc(o.x,o.y,9,0,7);cx.fill();cx.stroke()}
  }
  cx.restore();
@@ -530,6 +557,9 @@ window.obraCenario=function(ink){
 const obraDraw=draw;
 draw=function(){
  obraDraw.apply(this,arguments);
+ // terremoto: a tela treme (e volta ao normal fora dele)
+ const q=lvl===OBRA&&ob&&st==='play'&&evAtual(),treme=q&&q.quake&&q.ativo;
+ cx.canvas.style.transform=treme?'translate('+(Math.sin(fr*1.7)*4).toFixed(1)+'px,'+(Math.cos(fr*2.3)*3).toFixed(1)+'px)':'';
  if(lvl!==OBRA||!ob||st!=='play')return;
  const e=evAtual(),w=cx.canvas.width,h=cx.canvas.height;
  if(!e.aviso&&!e.ativo)return;
