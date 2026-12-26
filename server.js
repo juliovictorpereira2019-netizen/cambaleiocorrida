@@ -24,11 +24,12 @@ function limparTitulos(lista) {
     .filter(t => t && /^[\w-]+$/.test(t.id) && !ids.has(t.id) && ids.add(t.id) && t.nome && ['vitorias', 'mortes', 'corridas'].includes(t.tipo)
       && Number.isInteger(t.meta) && t.meta >= 1 && t.meta <= 1000000 && ['comum', 'raro', 'epico', 'lendario'].includes(t.raridade));
 }
-const config = { natal: true, titulos: TITULOS_PADRAO, minimo: 5, recurso: { 98: 'normal', 100: 'normal' }, montarias: Object.fromEntries(IDS_MONTARIAS.map(id => [id, { on: true, preco: PRECOS_MONTARIA[id] }])), looks: Object.fromEntries(IDS_LOOKS.map(id => [id, { on: /^(aventureiro|guerreiro|cavaleiro|moletom|viking|jacare|onca|rena)/.test(id), tipo: 'lendaria', preco: 100 }])) };
+const config = { rc: true, natal: true, titulos: TITULOS_PADRAO, minimo: 5, recurso: { 98: 'normal', 100: 'normal' }, montarias: Object.fromEntries(IDS_MONTARIAS.map(id => [id, { on: true, preco: PRECOS_MONTARIA[id] }])), looks: Object.fromEntries(IDS_LOOKS.map(id => [id, { on: /^(aventureiro|guerreiro|cavaleiro|moletom|viking|jacare|onca|rena)/.test(id), tipo: 'lendaria', preco: 100 }])) };
 try { const c = JSON.parse(fs.readFileSync(ARQ, 'utf8'));
   if (c.minimo >= 1 && c.minimo <= 5) config.minimo = c.minimo;
   Object.assign(config.recurso, c.recurso || {});
   if (typeof c.natal === 'boolean') config.natal = c.natal;
+  if (typeof c.rc === 'boolean') config.rc = c.rc;
   if (Array.isArray(c.titulos)) config.titulos = limparTitulos(c.titulos);
   for (const id of IDS_LOOKS) if (c.looks && c.looks[id]) Object.assign(config.looks[id], c.looks[id]);
   for (const id of IDS_MONTARIAS) { const m = c.montarias && c.montarias[id]; if (m && typeof m.on === 'boolean') config.montarias[id].on = m.on; if (m && Number.isInteger(m.preco) && m.preco >= 0 && m.preco <= 99999) config.montarias[id].preco = m.preco; }
@@ -41,7 +42,7 @@ const TEMPO_MINIMO = 8000;     // chegada mais rápida que isso é recusada
 const MAPAS = [1, 2, 3, 4, 5, 6, 98, 99, 100, 101];
 const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 // só estes arquivos podem ser baixados
-const FILES = Object.fromEntries(['index.html', 'a/1.css', 'a/2.css', 'a/3.js', 'a/audio-lobby.js', 'a/4.js', 'a/floresta.js', 'a/pantano-percurso.js', 'a/9.js', 'a/5.js', 'a/6.js', 'a/7.js', 'a/8.js', 'a/construcao.js', 'a/dev.js', 'a/pantano.js']
+const FILES = Object.fromEntries(['index.html', 'a/1.css', 'a/2.css', 'a/3.js', 'a/audio-lobby.js', 'a/4.js', 'a/floresta.js', 'a/pantano-percurso.js', 'a/9.js', 'a/5.js', 'a/6.js', 'a/7.js', 'a/8.js', 'a/construcao.js', 'a/dev.js', 'a/rc.js', 'a/pantano.js']
   .map(f => [f === 'index.html' ? '/' : '/' + f, [f, TIPOS[f.split('.').pop()]]]));
 
 const server = http.createServer((req, res) => {
@@ -216,6 +217,7 @@ function admin(sala, p, m) {
       if (Number.isInteger(c.dados.preco) && c.dados.preco >= 0 && c.dados.preco <= 99999) d.preco = c.dados.preco;
     }
     if (typeof c.natal === 'boolean') config.natal = c.natal;
+    if (typeof c.rc === 'boolean') config.rc = c.rc;
     if (Array.isArray(c.titulos)) config.titulos = limparTitulos(c.titulos);
     if (c.titulosPadrao === true) config.titulos = TITULOS_PADRAO;
     salvarConfig(); paraTodos(estadoConfig());

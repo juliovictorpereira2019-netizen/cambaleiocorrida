@@ -195,6 +195,11 @@
           no('span', { className: 'selo' + (f ? ' fechado' : ''), textContent: f ? 'FECHADO' : 'ABERTO' }),
           botao(f ? '🔓 Abrir' : '🔒 Fechar', () => { atual.enviar({ t: 'portal', n: k, fechar: !f, msg: rascunho.portal }); rascunho.portal = ''; }, f ? 'verde' : 'verm')));
       }
+      const rcOn = (window.CFG || {}).rc !== false;
+      m.append(cartao('🏎️ Corrida RC', rcOn ? 'botão visível no lobby' : 'escondida dos jogadores',
+        no('span', { className: 'selo' + (rcOn ? '' : ' fechado'), textContent: rcOn ? 'ABERTO' : 'FECHADO' }),
+        botao(rcOn ? '🔒 Fechar' : '🔓 Abrir', () => atual.enviar({ t: 'cfg', c: { rc: !rcOn } }), rcOn ? 'verm' : 'verde')),
+        botao('🏎️ Testar a Corrida RC', () => window.RC && RC.abrir(), 'larga'));
       m.append(no('h4', { textContent: 'Largada na sua sala' }));
       const sel = no('select', { onchange: e => rascunho.mapa = e.target.value });
       [[101, '🚧 Em Construção'], [100, 'Pântano do Jacaré'], [98, 'Floresta Amazônica'], [1, 'Mapa 1'], [2, 'Mapa 2'], [3, 'Mapa 3'], [4, 'Mapa 4'], [5, 'Mapa 5'], [6, 'Mapa 6'], [99, 'Mapa 99']]

@@ -494,8 +494,8 @@ for(const nome of ['spawnPaths','spawnCaves','spawnTreeways','spawnPoolWarp']){c
 // ===== EVENTOS DA OBRA (só neste mapa) =====
 // ciclo de 25 s: 12 s de calma, 3 s de aviso, 10 s de evento
 const EVENTOS=[
- ['vento','💨 Ventania!'],['apagao','🔦 Apagão!'],
- ['tijolos','🧱 Chuva de tijolos!']];
+ ['tijolos','🧱 Chuva de tijolos!'],['vento','💨 Ventania!'],
+ ['apagao','🔦 Apagão!']];
 const EV_CICLO=1500,EV_AVISO=720,EV_INICIO=900;
 // abrigos contra a chuva de tijolos [x, chão]: não são sólidos, o boneco passa por baixo
 const ABRIGOS=[[1310,250],[2480,250],[3020,250],[2990,900],[2180,900],[1650,900],[230,900]];

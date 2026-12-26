@@ -1207,9 +1207,15 @@ addEventListener('keyup',e=>{keys[e.code]=0});
 {const j=document.getElementById('joy'),k=j.firstElementChild;let id=null;
  const mv=e=>{const r=j.getBoundingClientRect(),max=r.width/2-18;let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const d=Math.hypot(x,y);if(d>max){x*=max/d;y*=max/d}k.style.transform='translate('+x+'px,'+y+'px)';btn.l=x<-max*.25?1:0;btn.r=x>max*.25?1:0;btn.cima=y<-max*.3?1:0;btn.baixo=y>max*.3?1:0};
  const z=document.getElementById('jz'),end=e=>{if(e.pointerId!==id)return;id=null;k.style.transform='';j.style.left=j.style.top=j.style.bottom='';btn.l=btn.r=btn.cima=btn.baixo=0};
- [z,j].forEach(el=>el.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;id=e.pointerId;const h=j.offsetWidth/2;j.style.left=Math.max(8,e.clientX-h)+'px';j.style.top=Math.min(innerHeight-2*h-8,e.clientY-h)+'px';j.style.bottom='auto';try{j.setPointerCapture(id)}catch(_){}mv(e)}));
+ [z,j].forEach(el=>el.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null){if(!e.isPrimary||e.pointerId===id)return;end({pointerId:id})} // toque antigo que ficou preso
+  id=e.pointerId;const h=j.offsetWidth/2;j.style.left=Math.max(8,e.clientX-h)+'px';j.style.top=Math.min(innerHeight-2*h-8,e.clientY-h)+'px';j.style.bottom='auto';try{j.setPointerCapture(id)}catch(_){}mv(e)}));
  j.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});
- ['pointerup','pointercancel','lostpointercapture'].forEach(v=>j.addEventListener(v,end))}
+ ['pointerup','pointercancel','lostpointercapture'].forEach(v=>j.addEventListener(v,end));
+ // o dedo pode sair da tela sem o controle receber o aviso
+ ['pointerup','pointercancel'].forEach(v=>addEventListener(v,end,true));
+ // saiu da aba, trocou de app ou abriu um menu do aparelho: solta tudo, senão o boneco anda sozinho
+ const solta=()=>{for(const t in keys)keys[t]=0;end({pointerId:id});btn.l=btn.r=btn.cima=btn.baixo=btn.j=btn.d=btn.g=0};
+ addEventListener('blur',solta);addEventListener('pagehide',solta);document.addEventListener('visibilitychange',()=>{if(document.hidden)solta()})}
 
 function poly(b){cx.beginPath();const v=b.vertices;cx.moveTo(v[0].x,v[0].y);for(let i=1;i<v.length;i++)cx.lineTo(v[i].x,v[i].y);cx.closePath()}
 
