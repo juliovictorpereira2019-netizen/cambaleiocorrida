@@ -70,6 +70,8 @@
         if (m.t === 'start' && window.salaEspera) window.salaEspera(null);
         if (m.t === 'bot' && window.botSubstitui) window.botSubstitui(m);
         if (m.t === 'aviso') aviso(m.msg);
+        if (m.t === 'oi') window.RCNET = d => enviar({ t: 'rc', ...d });
+        if (m.t === 'rc' && window.RC) RC.rede(m);
         if (m.t === 'carteira' && window.CARTEIRA) window.CARTEIRA.receber(m);
         if (m.t === 'fora') { fechou = true; lista = []; if (id) reiniciar(m.motivo); else aviso(texto(m.motivo)); }
         if (m.t === 'config') { window.CFG = m; try { MINP = m.minimo; } catch (e) {} try { hudEv(); } catch (e) {} if (ehAdmin && caixa) painel(); }

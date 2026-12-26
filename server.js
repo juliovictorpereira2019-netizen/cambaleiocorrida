@@ -380,6 +380,14 @@ wss.on('connection', (ws, req) => {
     else if (nome && m.t === 'saiu') desistiu(p);
     else if (nome && m.t === 'comprar') comprar(p, m);
     else if (nome && ['login', 'expulsar', 'anunciar', 'forcar', 'portal', 'banir', 'desbanir', 'invisivel', 'cfg'].includes(m.t)) admin(salas.get(nome), p, m);
+    else if (nome && m.t === 'rc') { // Corrida RC: só repassa largada e posições dentro da sala
+      const sala = salas.get(nome);
+      if (!sala || (!config.rc && !p.admin)) return;
+      if (m.go) { let vaga = 0; for (const q of sala.values()) if (!q.invisivel) enviar(q, { t: 'rc', go: 1, vaga: vaga++ }); }
+      else if (Array.isArray(m.s) && m.s.length === 8 && m.s.every(Number.isFinite))
+        for (const q of sala.values()) if (q !== p) enviar(q, { t: 'rc', id: p.id, nm: String((p.pres && p.pres.nm) || 'Jogador').slice(0, 16), s: m.s });
+      return;
+    }
     else return;
     if (!salas.has(nome)) return;
     salas.get(nome).sujo = true;
